@@ -1,4 +1,4 @@
-.shell { isolation: isolate; }
+.shell { isolation: isolate; padding-bottom: 5rem; }
 .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 1rem; padding: .7rem max(1rem, calc((100vw - 1320px) / 2)); background: var(--surface); border-block: 1px solid var(--border-strong); box-shadow: 0 4px 20px var(--shadow-soft); }
 .brand { display: flex; flex-direction: column; color: var(--text-strong); font: 800 .75rem/1.5 ui-monospace, monospace; letter-spacing: .08em; flex-shrink: 0; }
 .brand small { font: 500 .7rem/1.4 system-ui, sans-serif; letter-spacing: 0; color: var(--text-muted); }

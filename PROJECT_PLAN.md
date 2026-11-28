@@ -19,7 +19,8 @@ Preserve MVC-style separation. The reusable Nx monorepo remains paused.
 - Reopening a joined game loads its saved crawler without resetting it. If
   creation was interrupted, it resumes creation instead.
 - An account may host multiple games and join other games. Roles are per game.
-- Players see only their own crawler in a selected game; its GM sees everyone.
+- Players see only their own detailed crawler sheet in a selected game; its GM
+  sees everyone. The Party Roster shares only name, number, level and Health percentage.
 - One crawler per account per campaign is the initial shared-storage limit.
 - Players choose their initial Tutorial stats. Existing stats become GM-controlled
   after creation. Official Human crawlers use ten slots; Constitution determines
@@ -65,8 +66,8 @@ part of the active milestone, rather than deferred work.
 | App-wide Light mode / Dark mode themes | Implemented November 26, 2026; persistent browser preference, synchronized windows, themed dialogs and full local checks |
 | GM-pushed Class specialization menus | Implemented in 021 for Floors 6, 9 and 12 with private per-crawler choices and immutable history; GM-authored benefits are applied manually; hosted acceptance pending |
 | HUD Phase 1: notifications, banners and floor timers | Complete; user confirmed migration 022 applied and tests check out on November 27, 2026 |
-| Safe Room loot and Achievements Codex | Phase 2 implemented in 023; private queue, atomic existing-inventory claims, Codex and prior-reward reconciliation; local checks passed; apply 023 and complete hosted acceptance |
-| Crawler Menus and Haptic Link | Approved Phase 3; implementation pending |
+| Safe Room loot and Achievements Codex | Complete; user confirmed migration 023 applied and checks passed on November 27, 2026; later 024 bulk saferoom/UI changes preserved |
+| Crawler Menus and Haptic Link | Phase 3 implemented in 025; minimal party roster, private story drawer, published floor status, persistent Party/Whisper chat and optional action feed; local verification recorded below; apply 025 after 024 and complete hosted acceptance |
 | Exploration Radar | Approved Phase 4; implementation pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
@@ -95,6 +96,56 @@ consumable quantity use, and one-time potions for newly created spellcasters.
 The new potion/UI update adds 32 further cases. Its source harness passes 334
 cases with mocked boundary/view checks. Real application checks, migration 006,
 and live SQL/browser acceptance remain pending. See `Docs/POTIONS_UI_SETUP.md`.
+
+## Crawler Menus and Haptic Link Phase 3 (025, November 27, 2026)
+
+Phase 2 is complete by user confirmation: migration 023 is applied and checks
+passed. The latest committed UI and 024 bulk saferoom behavior are preserved.
+
+- Enabled the Crawler Menus drawer with Party Roster, Floor Status and Lore & Notes.
+  An explicit membership-checked projection shares only active official crawlers'
+  names, crawler numbers, levels and Health percentages; detailed crawler RLS is
+  unchanged. Original story/starting gear notes moved out of the vertical sheet
+  and remain available only for the already-authorized selected crawler.
+- Added GM-published rules and up to 30 discovered saferoom references per floor,
+  with stale-version checks. All briefing text is explicitly public to the game;
+  discovery grants no saferoom access, stat points or rewards. Floor Status reuses
+  the existing server timer and GM edit/pause/resume controls.
+- Added a minimized Haptic Link dock, Party messages and GM/player or player/player
+  whispers. Whispers belong to their sender and recipient only, with no GM
+  inspection bypass. Contacts never expose emails or full crawler profiles.
+  Departed members lose access; remaining participants retain their own whisper
+  history, with the departed contact read-only.
+- Added 40-message history pages, independent per-conversation read watermarks,
+  unread badges and safe retries. Server cursors prevent a read acknowledgement
+  from hiding later arrivals. Sends are limited to 30 per minute/account/game.
+  Drafts survive minimizing, conversation changes, ordinary live updates and send
+  failures within the current page. Reload/navigation clears unsent drafts.
+- Reused existing private invalidation plus independent visible-page recovery
+  polling, without replacing sheet forms or stealing focus. Chat stays mounted
+  across selected crawler/floor changes within the same game/account. Both themes,
+  mobile layout and existing guarded sheet refresh remain supported.
+- Added a GM-controlled, default-off public action feed. Successful Spell casts
+  and consumable uses, including Quick Slots, publish one canonical compact line;
+  Platinum/Legendary/Celestial openings publish their name/tier without contents.
+  Original actions still own resource effects; failed/stale attempts create no
+  line and enabling the feed never replays old actions.
+- Migration 025 adds only session tables/functions and action hooks. An isolated
+  024→025 upgrade preserved every existing public project row, including complete
+  crawler/profile JSON and versions, progression/reconciliation, rewards/receipts,
+  saferoom access, timers, notifications and read states. New tables start empty.
+  No Groq calls or new dependencies were added. Exploration Radar remains Phase 4.
+
+Verification: `npm run check` passed **1,303 cases** (four opt-in provider cases
+skipped), lint, typecheck and production build. All eighteen isolated SQL suites
+passed, including the two new session suites, 024 saferoom checks and the fifteen
+previous regression suites. The upgrade fixture passed. Browser preview with real
+components and synthetic storage verified roster/story tabs, GM briefing saves,
+player read-only floor/timer controls, Party/whisper drafts, minimize/switch/send
+recovery, non-interrupting live messages, the opt-in feed control and both themes
+at desktop/390px sizes. A phone scrollbar overflow was corrected and rechecked;
+no browser errors were recorded. Hosted migration and authenticated GM/two-player
+acceptance remain pending. Apply 025 after 024; see `Docs/CRAWLER_MENUS_CHAT_SETUP.md`.
 
 ## Safe Room Phase 2 (023, November 27, 2026)
 
@@ -138,8 +189,9 @@ all thirteen Phase 1 regressions and the two new Safe Room suites. An actual
 notifications and recipient read states. Browser preview used real components and
 synthetic storage to verify access, reveal/claim, existing inventory integration,
 player vote locks, GM linked awards, Codex search/read/deep links, both themes and
-390px phone layout. Hosted migration and authenticated GM/player acceptance remain
-pending. Apply 023 after 022; see `Docs/SAFE_ROOM_SETUP.md`.
+390px phone layout. The user subsequently confirmed 023 applied and checks passed
+on November 27, 2026, and approved moving to Phase 3. Detailed multi-account
+acceptance remains available in `Docs/SAFE_ROOM_SETUP.md`.
 
 ## HUD Phase 1 (022, November 27, 2026)
 

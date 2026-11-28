@@ -474,7 +474,8 @@ library build is needed.
   being reset. Incomplete creation resumes when the game is reopened.
 - Join → Existing Game lists joined games and restores their saved sheets.
 - One account can be GM in one game and a player in another. Roles are per game.
-- Players see only their own crawler; the GM sees all crawlers in that game.
+- Players see only their own detailed crawler sheet; the GM sees all in that game.
+  Crawler Menus adds a shared summary of names, numbers, levels and Health percentages.
 - Players choose initial health stats. Only the GM can edit existing base health
   and Constitution. Owners and the GM can apply damage and healing.
 - Version checks reject stale changes. Refresh campaign loads other sessions'
@@ -573,9 +574,9 @@ survive refresh/disconnection and do not automatically change game state at zero
 Private automatic alerts cover saferoom point authorization, resolved marked
 Skill advancement and crossing below 30% Health. HUD updates preserve sheet edits.
 
-Crawler Menus/chat and Exploration Radar remain the approved later phases; their
-HUD buttons are unavailable for now. Safe Room rewards are added by 023. Both themes
-are supported. No existing crawler data is rewritten by 022.
+Crawler Menus and Haptic Link are added by 025; Exploration Radar remains the next
+approved phase and its Map button stays unavailable. Safe Room rewards are added by
+023. Both themes are supported. No existing crawler data is rewritten by 022.
 
 See [HUD setup and acceptance](Docs/HUD_NOTIFICATIONS_SETUP.md).
 
@@ -610,3 +611,27 @@ the crawler's current floor, the owner can open and claim loot boxes and, on
 Floor 3+, spend every pending stat point (in Level advancement or Race & Class
 selection) with no other GM step. Opening notifies the owner and GM. Changing
 floors closes it. The migration opens no saferooms and changes no points.
+
+## Crawler Menus and Haptic Link (025)
+
+Apply **025** (`supabase/migrations/202611270025_crawler_menus_chat.sql`) after
+**024**. Open **Crawler Menus** for the compact Party Roster, Floor Status, or
+**Lore & Notes**, which now holds the original story/starting gear notes. Detailed
+sheets, current inventories and personal stories keep their owner/GM visibility.
+The GM can publish floor rules and discovered saferooms; publishing a discovery
+does not open that saferoom or authorize advancement. Floor Status reuses the
+existing shared timer and GM controls.
+
+Open the bottom **Haptic Link** pill for Party messages or a private Whisper to
+the GM or another player. Player-to-player whispers are visible only to their
+sender and recipient, including when the GM opens chat. Each conversation has
+its own read state and draft. Minimizing, switching conversations or a failed
+send preserves drafts in the current page; reloading/navigation clears unsent text.
+
+Under **Party action feed · GM**, optionally enable future public lines for Spell
+names/paid Mana, consumed item names and Platinum/Legendary/Celestial box openings.
+It starts off and does not replay history or reveal box contents. Existing Quick
+Slot/resource operations remain authoritative. No crawler data is rewritten and
+no chat history, floor briefing or reward is invented during migration.
+
+See [setup and GM/player acceptance](Docs/CRAWLER_MENUS_CHAT_SETUP.md).

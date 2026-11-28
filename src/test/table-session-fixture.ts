@@ -1,0 +1,4 @@
+import type { ChatSnapshot, MenusSnapshot } from '@/domain/table-session';
+import { PG_IDS as I } from './progression-fixture';
+export function chatFixture(): ChatSnapshot { return { selfId: I.player, contacts: [{ userId: I.gm, name: 'Game Master', active: true, unread: 1 }, { userId: I.other, name: 'Crawler Two #500002', active: true, unread: 0 }], messages: [{ sequence: '3', kind: 'party', senderId: I.other, sender: 'Crawler Two #500002', recipient: null, body: 'The party message.', createdAt: '2026-11-27T18:00:00Z' }], head: '3', hasMore: false, unread: 2, threadUnread: 1, settings: { actionFeed: false, version: null } }; }
+export function menusFixture(): MenusSnapshot { return { roster: [{ name: 'Carl', number: 500001, level: 9, healthPercent: 80 }, { name: 'Crawler Two', number: 500002, level: 8, healthPercent: 20 }], briefing: { floor: 3, version: null, rules: 'Published floor rule.', rooms: [{ id: I.version, name: 'Safe Room 14', note: 'Sanctuary.' }] } }; }

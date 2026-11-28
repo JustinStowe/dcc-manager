@@ -1,0 +1,12 @@
+import { describe, expect, it } from 'vitest';
+import { briefingCommandSchema, chatCommandSchema, chatQuerySchema, chatSnapshotSchema, menusSnapshotSchema, shouldReadConversation } from './table-session';
+import { chatFixture, menusFixture } from '@/test/table-session-fixture';
+import { PG_IDS as I } from '@/test/progression-fixture';
+describe('typed table session boundaries', () => {
+  it('accepts only the minimal public crawler projection', () => { const s = menusFixture(); expect(menusSnapshotSchema.parse(s).roster).toHaveLength(2); expect(menusSnapshotSchema.safeParse({ ...s, roster: [{ ...s.roster[0], inventory: ['private'] }] }).success).toBe(false); });
+  it('rejects duplicate room IDs and bounds public briefing fields', () => { const s = menusFixture().briefing; expect(briefingCommandSchema.safeParse(s).success).toBe(true); expect(briefingCommandSchema.safeParse({ ...s, rooms: [...s.rooms, ...s.rooms] }).success).toBe(false); expect(briefingCommandSchema.safeParse({ ...s, rules: 'x'.repeat(4001) }).success).toBe(false); expect(briefingCommandSchema.safeParse({ ...s, floor: 19 }).success).toBe(false); });
+  it.each(['', '   ', '\n\t', 'x'.repeat(2001)])('rejects an empty or oversized message', body => { expect(chatCommandSchema.safeParse({ operation: 'send', requestId: I.version, recipientId: null, body }).success).toBe(false); });
+  it('rejects caller-supplied sender/System kinds and preserves exact cursor precision', () => { const c = { operation: 'send', requestId: I.version, recipientId: I.other, body: 'A whisper' }; expect(chatCommandSchema.parse(c)).toEqual(c); expect(chatCommandSchema.safeParse({ ...c, senderId: I.gm }).success).toBe(false); expect(chatCommandSchema.safeParse({ ...c, kind: 'action' }).success).toBe(false); expect(chatQuerySchema.parse({ before: '9007199254740995' }).before).toBe('9007199254740995'); expect(chatSnapshotSchema.parse(chatFixture()).settings.actionFeed).toBe(false); });
+  it.each([[false, undefined, true, 1], [true, '2', true, 1], [true, undefined, false, 1], [true, undefined, true, 0]] as const)('does not acknowledge minimized, old, hidden or already-read conversations', (expanded, before, visible, unread) => { expect(shouldReadConversation(expanded, before, visible, unread)).toBe(false); });
+  it('acknowledges only the visible latest conversation', () => { expect(shouldReadConversation(true, undefined, true, 1)).toBe(true); });
+});

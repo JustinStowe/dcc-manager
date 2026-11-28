@@ -142,3 +142,8 @@ overflow. Hosted migration and authenticated multi-account acceptance remain pen
 
 Run fixture SQL only against an isolated test database, never the hosted game.
 Migration 023 is the only SQL file from this milestone to apply to the live project.
+
+On November 27, 2026, the user confirmed 023 applied and checks passed, completing
+Phase 2. Later migration 024 adds bulk saferoom status and pending-point spending;
+025 adds Crawler Menus and Haptic Link without changing reward receipts or access.
+See `CRAWLER_MENUS_CHAT_SETUP.md` for the next phase's setup and acceptance checks.

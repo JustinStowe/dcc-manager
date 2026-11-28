@@ -14,6 +14,7 @@ import { EncounterLauncher } from '@/components/encounter-launcher';
 import type { SavedCrawlerProfile } from '@/services/crawler-profiles';
 import { GameHudShell } from '@/components/game-hud-shell';
 import type { HudSnapshot } from '@/domain/hud';
+import { HapticLink } from '@/components/haptic-link';
 
 export function CampaignView({ workspace, userId, account, storageError, hostSettings, profiles, creationOnly = false, selectedCrawlerId, hud = null, hudError = null }: {
   workspace: CampaignWorkspace | null; userId: string; account: CampaignAccount; storageError: string | null;
@@ -87,5 +88,5 @@ export function CampaignView({ workspace, userId, account, storageError, hostSet
     </main>
   );
   const floor = selected ? workspace?.sheets?.[selected.crawler.id]?.floor ?? 1 : 1;
-  return <>{header}{campaign && workspace && !creationOnly && !storageError ? <GameHudShell key={`${campaign.id}:${floor}`} campaignId={campaign.id} floor={floor} crawlerId={selected?.crawler.id} crawlerName={selected?.crawler.name} isGm={role === 'gm'} crawlers={role === 'gm' ? crawlers.map(e => ({ id: e.crawler.id, name: e.crawler.name })) : []} initial={hud} initialError={hudError}>{view}</GameHudShell> : view}</>;
+  return <>{header}{campaign && workspace && !creationOnly && !storageError ? <><GameHudShell key={`${campaign.id}:${floor}`} campaignId={campaign.id} floor={floor} crawlerId={selected?.crawler.id} crawlerName={selected?.crawler.name} notes={selected ? workspace.tutorials?.[selected.crawler.id]?.profile.notes : undefined} isGm={role === 'gm'} crawlers={role === 'gm' ? crawlers.map(e => ({ id: e.crawler.id, name: e.crawler.name })) : []} initial={hud} initialError={hudError}>{view}</GameHudShell><HapticLink key={`${campaign.id}:${userId}`} campaignId={campaign.id} userId={userId} isGm={role === 'gm'} /></> : view}</>;
 }
