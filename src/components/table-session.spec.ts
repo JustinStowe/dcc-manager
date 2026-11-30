@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { webcrypto } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { validate, version } from 'uuid';
 import { HapticLink } from './haptic-link';
 import { CrawlerMenus, FloorBriefingEditor } from './crawler-menus';
 import { chatFixture, menusFixture } from '@/test/table-session-fixture';
@@ -16,7 +18,24 @@ async function call(n: Node, handler: string, event?: unknown) { await (n.props[
 function textarea() { return chat().find(n => n.type === 'textarea')!; }
 function recipient(id: string) { return call(chat().find(n => n.type === 'select')!, 'onChange', { target: { value: id } }); }
 beforeEach(() => { shared.state = []; shared.cursor = 0; shared.chat = chatFixture(); shared.menus = menusFixture(); shared.save.mockReset().mockResolvedValue({ error: null }); });
+afterEach(() => { vi.unstubAllGlobals(); });
 describe('Haptic Link drafts and delivery', () => {
+  it.each(['', I.gm])('sends and safely retries Party/Whisper messages without crypto.randomUUID (peer: %s)', async peer => {
+    vi.stubGlobal('crypto', { getRandomValues: webcrypto.getRandomValues.bind(webcrypto) });
+    if (peer) await recipient(peer);
+    await call(textarea(), 'onChange', { target: { value: 'Local network message' } });
+    shared.save.mockResolvedValueOnce({ error: 'Connection interrupted.' });
+    const send = () => call(chat().find(n => n.type === 'form')!, 'onSubmit', { preventDefault() {}, currentTarget: {} });
+    await send();
+    expect(textarea().props.value).toBe('Local network message');
+    await send();
+    const command = shared.save.mock.calls[0][1];
+    expect(validate(command.requestId)).toBe(true);
+    expect(version(command.requestId)).toBe(4);
+    expect(command.recipientId).toBe(peer || null);
+    expect(shared.save.mock.calls[1][1].requestId).toBe(command.requestId);
+    expect(textarea().props.value).toBe('');
+  });
   it('starts minimized, preserves drafts across minimize and conversation changes', async () => { expect(chat().some(n => n.props.hidden === true)).toBe(true); await call(textarea(), 'onChange', { target: { value: 'Party draft' } }); await call(button(chat(), 'Minimize'), 'onClick'); expect(textarea().props.value).toBe('Party draft'); await recipient(I.gm); await call(textarea(), 'onChange', { target: { value: 'Private draft' } }); await recipient(''); expect(textarea().props.value).toBe('Party draft'); await recipient(I.gm); expect(textarea().props.value).toBe('Private draft'); });
   it('preserves a failed draft and reuses its request ID on retry', async () => { shared.save.mockResolvedValue({ error: 'Wait a minute.' }); await call(textarea(), 'onChange', { target: { value: 'Keep this message' } }); const send = () => call(chat().find(n => n.type === 'form')!, 'onSubmit', { preventDefault() {}, currentTarget: {} }); await send(); expect(textarea().props.value).toBe('Keep this message'); await send(); expect(shared.save.mock.calls[0][1].requestId).toBe(shared.save.mock.calls[1][1].requestId); expect(chat().find(n => n.props.role === 'alert')).toBeDefined(); });
   it('sends only to the chosen peer and clears only that draft after acknowledgement', async () => { await call(textarea(), 'onChange', { target: { value: 'Party draft' } }); await recipient(I.gm); await call(textarea(), 'onChange', { target: { value: 'Whisper draft' } }); await call(chat().find(n => n.type === 'form')!, 'onSubmit', { preventDefault() {}, currentTarget: {} }); expect(shared.save).toHaveBeenCalledWith(I.game, expect.objectContaining({ operation: 'send', recipientId: I.gm, body: 'Whisper draft' })); expect(textarea().props.value).toBe(''); await recipient(''); expect(textarea().props.value).toBe('Party draft'); });

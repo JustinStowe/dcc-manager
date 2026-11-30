@@ -1,4 +1,5 @@
 'use client';
+import { v4 as uuidv4 } from 'uuid';
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type UIEvent } from 'react';
 import { changeChat, readChat } from '@/app/campaign/table-session-actions';
 import { useSessionRead } from '@/controllers/use-session-read';
@@ -59,7 +60,7 @@ export function HapticLink({ campaignId, userId, isGm }: { campaignId: string; u
     const form = event.currentTarget, body = draft;
     // Retry an unchanged message safely. An edited draft is a new message, even
     // when the previous acknowledgement was lost after the database committed.
-    if (requests.current[thread]?.body !== body) requests.current[thread] = { id: crypto.randomUUID(), body };
+    if (requests.current[thread]?.body !== body) requests.current[thread] = { id: uuidv4(), body };
     if (await act({ operation: 'send', requestId: requests.current[thread].id, recipientId: query.partnerId, body })) {
       delete requests.current[thread]; setDrafts(current => current[thread] === body ? { ...current, [thread]: '' } : current);
       announceFormSaved(form); newest();

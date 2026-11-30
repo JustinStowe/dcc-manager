@@ -1,6 +1,6 @@
 # Dungeon Crawler Carl Manager — Project Plan
 
-Last updated: November 27, 2026
+Last updated: November 29, 2026
 
 ## Goal
 
@@ -96,6 +96,22 @@ consumable quantity use, and one-time potions for newly created spellcasters.
 The new potion/UI update adds 32 further cases. Its source harness passes 334
 cases with mocked boundary/view checks. Real application checks, migration 006,
 and live SQL/browser acceptance remain pending. See `Docs/POTIONS_UI_SETUP.md`.
+
+## Haptic Link browser compatibility fix (November 29, 2026)
+
+The player chat send path called `crypto.randomUUID()` directly, which is not
+available in some browser contexts, including HTTP sessions over a local network.
+Replaced direct calls in chat, GM broadcasts, discovered-room creation and Safe
+Room awards with the already-installed `uuid` v4 generator. It uses secure random
+bytes when the native UUID API is unavailable, matching existing crawler creation.
+Unchanged chat retries retain their request ID and drafts survive failed sends.
+No database migration, new dependency or configuration change is required; the
+user's pending `next.config.mjs` edit is preserved.
+
+Regression checks exercise both Party and Whisper sends with `randomUUID` absent,
+including valid v4 request IDs, draft preservation and the same ID on retry.
+Verification: `npm run check` passed **1,305 tests** (four optional provider cases
+skipped), lint, typecheck and production build. No database behavior changed.
 
 ## Crawler Menus and Haptic Link Phase 3 (025, November 27, 2026)
 

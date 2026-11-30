@@ -1,4 +1,5 @@
 'use client';
+import { v4 as uuidv4 } from 'uuid';
 import { useCallback, useState, type FormEvent, type MouseEvent } from 'react';
 import { publishFloorBriefing, readCrawlerMenus } from '@/app/campaign/table-session-actions';
 import { useSessionRead } from '@/controllers/use-session-read';
@@ -11,7 +12,7 @@ import styles from '@/styles/table-session.module.css';
 
 export function FloorBriefingEditor({ campaignId, briefing, refresh, onPending }: { campaignId: string; briefing: FloorBriefing; refresh(): void; onPending(value: boolean): void }) {
   const [opening, setOpening] = useState(briefing), [rooms, setRooms] = useState(briefing.rooms), [pending, setPending] = useState(false), [error, setError] = useState<string | null>(null), [notice, setNotice] = useState(false);
-  function add() { if (rooms.length < 30) setRooms(current => [...current, { id: crypto.randomUUID(), name: '', note: '' }]); }
+  function add() { if (rooms.length < 30) setRooms(current => [...current, { id: uuidv4(), name: '', note: '' }]); }
   function remove(event: MouseEvent<HTMLButtonElement>) { const id = event.currentTarget.dataset.id; setRooms(current => current.filter(r => r.id !== id)); }
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (pending) return;

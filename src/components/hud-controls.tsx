@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type FormEvent } from 'react';
+import { v4 as uuidv4 } from 'uuid';
 import { changeHud } from '@/app/campaign/hud-actions';
 import { ALERT_CATEGORIES, timerSeconds, type FloorTimer, type HudCommand, type HudSnapshot } from '@/domain/hud';
 import styles from '@/styles/game-hud.module.css';
@@ -25,7 +26,7 @@ export function BroadcastForm({ campaignId, crawlers, onSaved, onPending, initia
   const [notice, setNotice] = useState<string | null>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = event.currentTarget, data = new FormData(form);
-    requestId.current ??= crypto.randomUUID();
+    requestId.current ??= uuidv4();
     if (await mutation.save({ operation: 'broadcast', requestId: requestId.current, category: String(data.get('category')) as typeof ALERT_CATEGORIES[number], title: String(data.get('title')), body: String(data.get('body')), crawlerId: String(data.get('crawlerId')) || null })) {
       requestId.current = null; form.reset(); setNotice('Alert sent.');
       document.dispatchEvent(new CustomEvent('dcc:form-saved', { detail: { form } }));

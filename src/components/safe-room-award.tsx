@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState, type FormEvent } from 'react';
+import { v4 as uuidv4 } from 'uuid';
 import { GEAR_SLOTS, ITEM_EFFECTS, ITEM_KINDS } from '@/domain/inventory';
 import { ZERO_BONUSES } from '@/domain/loadout';
 import { LOOT_TIERS, safeRoomCommandSchema, tierLabel, type Achievement, type SafeRoomCommand } from '@/domain/safe-room';
@@ -15,11 +16,11 @@ export function SafeRoomAward({ floor, achievements, selectedAchievement, pendin
   function changeMode(event: React.ChangeEvent<HTMLSelectElement>) { setMode(event.target.value); }
   function changeTier(event: React.ChangeEvent<HTMLSelectElement>) { setTier(event.target.value); }
   function changeCategory(event: React.ChangeEvent<HTMLInputElement>) { setCategory(event.target.value); }
-  function addItem() { if (items.length < 20) setItems(current => [...current, crypto.randomUUID()]); }
+  function addItem() { if (items.length < 20) setItems(current => [...current, uuidv4()]); }
   function removeItem(event: React.MouseEvent<HTMLButtonElement>) { const id = event.currentTarget.dataset.item; setItems(current => current.filter(key => key !== id)); }
   async function award(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = event.currentTarget, data = new FormData(form), value = (key: string) => String(data.get(key) ?? '');
-    request.current ??= crypto.randomUUID();
+    request.current ??= uuidv4();
     const command = safeRoomCommandSchema.safeParse({ operation: 'award', requestId: request.current, reviewed: data.get('reviewed') === 'yes', existing: data.get('existing') === 'yes', source: value('source'),
       achievement: mode === 'box' ? null : { title: value('title'), floor: Number(data.get('floor')), trigger: value('trigger'), description: value('description'), rewardText: value('rewardText') },
       box: mode === 'achievement' ? null : { tier, name: value('boxName'), category, flavor: value('flavor'), aiNote: value('aiNote'), guideNote: value('guideNote'), voteLocked: data.get('voteLocked') === 'yes', sourceAchievementId: mode === 'box' ? value('sourceAchievementId') || null : null,
@@ -27,7 +28,7 @@ export function SafeRoomAward({ floor, achievements, selectedAchievement, pendin
     });
     if (!command.success) { setError(command.error.issues[0]?.message ?? 'Check the reward fields.'); return; }
     setError(null); setNotice(null);
-    if (await save(command.data, form)) { request.current = null; form.reset(); setItems([crypto.randomUUID()]); setNotice('Reward recorded. New boxes are claimed only through their own queue.'); }
+    if (await save(command.data, form)) { request.current = null; form.reset(); setItems([uuidv4()]); setNotice('Reward recorded. New boxes are claimed only through their own queue.'); }
   }
   const choices = selectedAchievement && !achievements.some(a => a.id === selectedAchievement.id) ? [selectedAchievement, ...achievements] : achievements;
   return <details className={styles.gmDesk}><summary>Award a box or achievement · GM</summary><form onSubmit={award}><fieldset disabled={pending} className={styles.fields}>
