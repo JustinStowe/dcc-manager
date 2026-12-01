@@ -19,7 +19,7 @@ function providerFailure(error:InstanceType<typeof Groq.APIError>){
 }
 export function systemAiModel(){return process.env.GROQ_MODEL?.trim()||'openai/gpt-oss-20b';}
 export function createGroqClient():SystemAiClient{
- if(!process.env.GROQ_API_KEY?.trim())throw new SystemAiError('not-configured','System AI is not configured. Manual Race/Class selection is available.');
+ if(!process.env.GROQ_API_KEY?.trim())throw new SystemAiError('not-configured','System AI is not configured. Manual editing is available.');
  const sdk=new Groq({apiKey:process.env.GROQ_API_KEY,maxRetries:0,timeout:25000});
  return{async complete(request){
   try{

@@ -12,6 +12,7 @@ import rewardStyles from '@/styles/safe-room.module.css';
 import { SafeRoomPanel } from './safe-room-panel';
 import { Countdown } from './floor-countdown';
 import { CrawlerMenus } from './crawler-menus';
+import { ExplorationRadar } from './exploration-radar';
 
 function BannerRegion({ count, children }: { count: number; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -69,7 +70,7 @@ export function GameHudShell({ campaignId, floor, isGm, crawlers, initial, initi
   crawlerId?: string; crawlerName?: string; notes?: TutorialNotes;
 }) {
   const hud = useHud(campaignId, floor, initial, initialError);
-  const [drawer, setDrawer] = useState<'notifications' | 'timer' | 'safe-room' | 'menus' | null>(null);
+  const [drawer, setDrawer] = useState<'notifications' | 'timer' | 'safe-room' | 'menus' | 'map' | null>(null);
   const [saving, setSaving] = useState(false);
   const [compose, setCompose] = useState(false);
   const [timerOpening, setTimerOpening] = useState<FloorTimer | null>(null);
@@ -78,6 +79,7 @@ export function GameHudShell({ campaignId, floor, isGm, crawlers, initial, initi
   function showBroadcast() { setCompose(true); setDrawer('notifications'); }
   function showSafeRoom() { if (crawlerId) setDrawer('safe-room'); }
   function showMenus() { setDrawer('menus'); }
+  function showMap() { setDrawer('map'); }
   function closeDrawer() { if (!saving) setDrawer(null); }
   function dismiss(event: MouseEvent<HTMLButtonElement>) { hud.dismissBanner(event.currentTarget.dataset.sequence!); }
   function viewBanner(event: MouseEvent<HTMLButtonElement>) { showNotifications(); dismiss(event); }
@@ -88,7 +90,7 @@ export function GameHudShell({ campaignId, floor, isGm, crawlers, initial, initi
         <button type="button" aria-haspopup="dialog" aria-expanded={drawer === 'notifications'} onClick={showNotifications}>Notifications <span className={styles.badge} aria-label={`${hud.snapshot?.unread ?? 0} unread`}>{hud.snapshot ? hud.snapshot.unread > 99 ? '99+' : hud.snapshot.unread : '—'}</span></button>
         <button type="button" aria-haspopup="dialog" aria-expanded={drawer === 'menus'} onClick={showMenus}>Crawler Menus</button>
         <button type="button" disabled={!crawlerId} aria-haspopup="dialog" aria-expanded={drawer === 'safe-room'} onClick={showSafeRoom} title={isGm ? 'Unopened boxes across this game' : 'Your unopened boxes'}>Safe Room / Loot <span className={styles.badge} aria-label={`${hud.snapshot?.unopenedBoxes ?? 0} unopened boxes`}>{hud.snapshot?.unopenedBoxes ?? '—'}</span></button>
-        <button type="button" disabled title="Exploration Radar will be available in a future update">Map</button>
+        <button type="button" aria-haspopup="dialog" aria-expanded={drawer === 'map'} onClick={showMap}>Map</button>
         {isGm && <button type="button" aria-haspopup="dialog" onClick={showBroadcast}>Broadcast</button>}
       </div>
       <button type="button" className={styles.timer} aria-haspopup="dialog" aria-expanded={drawer === 'timer'} onClick={showTimer}>
@@ -103,7 +105,7 @@ export function GameHudShell({ campaignId, floor, isGm, crawlers, initial, initi
       </aside>)}
     </BannerRegion>
     {children}
-    <SheetModal open={drawer !== null} title={drawer === 'timer' ? `Floor ${floor} · Floor Collapse` : drawer === 'safe-room' ? 'Safe Room · Loot & Achievements' : drawer === 'menus' ? 'Crawler Menus' : 'Notifications'} pending={saving} onClose={closeDrawer} className={drawer === 'safe-room' ? rewardStyles.modal : styles.drawer}>
+    <SheetModal open={drawer !== null && drawer !== 'map'} title={drawer === 'timer' ? `Floor ${floor} · Floor Collapse` : drawer === 'safe-room' ? 'Safe Room · Loot & Achievements' : drawer === 'menus' ? 'Crawler Menus' : 'Notifications'} pending={saving} onClose={closeDrawer} className={drawer === 'safe-room' ? rewardStyles.modal : styles.drawer}>
       <fieldset disabled={saving} className={styles.drawerContent}>
       {drawer === 'notifications' && <Notifications campaignId={campaignId} floor={floor} snapshot={hud.snapshot} isGm={isGm} crawlers={crawlers} refresh={hud.refresh} onPending={setSaving} compose={compose} />}
       {drawer === 'timer' && <><div className={styles.timerSummary}>{hud.snapshot && <Countdown key={hud.snapshot.serverNow} timer={hud.snapshot.timer} serverNow={hud.snapshot.serverNow} />}</div>{isGm ? hud.snapshot && <TimerControls campaignId={campaignId} floor={floor} timer={timerOpening} onSaved={hud.refresh} onPending={setSaving} /> : <p>The GM controls the shared countdown. Resolve floor collapse at the table.</p>}</>}
@@ -112,5 +114,6 @@ export function GameHudShell({ campaignId, floor, isGm, crawlers, initial, initi
       </fieldset>
       <button type="button" className={styles.close} disabled={saving} onClick={closeDrawer}>Close</button>
     </SheetModal>
+    <ExplorationRadar campaignId={campaignId} floor={floor} isGm={isGm} open={drawer === 'map'} onOpen={showMap} onClose={closeDrawer} />
   </div>;
 }

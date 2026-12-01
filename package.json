@@ -13,7 +13,8 @@
     "test:ai:selection": "node scripts/check-system-ai.mjs --selection",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "check": "npm run test && npm run lint && npm run typecheck && npm run build"
+    "typecheck:edge": "tsc --ignoreConfig --noEmit --target ES2022 --module esnext --moduleResolution bundler --allowImportingTsExtensions --skipLibCheck --strict supabase/functions/ai-map-copilot/index.ts",
+    "check": "npm run test && npm run lint && npm run typecheck && npm run typecheck:edge && npm run build"
   },
   "engines": {
     "node": "^24.0.0 || >=26.0.0"

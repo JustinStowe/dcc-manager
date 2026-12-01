@@ -1,0 +1,91 @@
+import { z } from 'zod';
+import { floorBlueprintSchema } from './floor-blueprint';
+import { entityKinds, mapPatchSchema, pinCategories, terrainTypes } from './map-copilot';
+
+export const RADAR_MARKERS = {
+  room: { name: 'Room', symbol: 'R' },
+  saferoom: { name: 'Safe Room', symbol: 'SR' },
+  stairwell: { name: 'Stairwell', symbol: 'ST' },
+  mob: { name: 'Mob / Boss', symbol: '!' },
+  npc: { name: 'NPC', symbol: 'N' },
+  party: { name: 'Party', symbol: 'P' },
+} as const;
+export const radarFloorSchema = z.number().int().min(1).max(18);
+const size = z.number().int().min(8).max(32);
+const position = { x: z.number().int().min(0).max(31), y: z.number().int().min(0).max(31) };
+export const radarMarkerSchema = z.strictObject({ kind: z.enum(['room', 'saferoom', 'stairwell', 'mob', 'npc', 'party']), label: z.string().trim().max(80), note: z.string().trim().max(500) });
+export const radarCellSchema = z.strictObject({ ...position, revealed: z.boolean(), marker: radarMarkerSchema.nullable(), type: z.enum(terrainTypes).optional(), alwaysVisible: z.boolean().optional(), label: z.string().optional(), note: z.string().optional() });
+export const mapEntitySchema = z.strictObject({ id: z.uuid(), kind: z.enum(entityKinds), name: z.string(), ...position, hiddenFromPlayers: z.boolean(), note: z.string() });
+export const mapPinSchema = z.strictObject({ id: z.uuid(), version: z.uuid(), createdBy: z.uuid().nullable(), authorName: z.string(), category: z.enum(pinCategories), title: z.string(), note: z.string(), ...position, cleared: z.boolean(), createdAt: z.string() });
+export const mapStageSchema = z.strictObject({ id: z.uuid(), version: z.uuid(), summary: z.string(), patch: mapPatchSchema, allowExplored: z.boolean(), createdAt: z.string() });
+export const radarSnapshotSchema = z.strictObject({ floor: radarFloorSchema, size, width: size.optional(), height: size.optional(), name: z.string().optional(), tileScaleFeet: z.literal(330).optional(), party: z.object(position).optional(), revealRadius: z.number().int().min(0).max(4).optional(), actorId: z.uuid().optional(), canUndo: z.boolean().optional(), entities: z.array(mapEntitySchema).max(100).optional(), pins: z.array(mapPinSchema).max(100).optional(), stages: z.array(mapStageSchema).max(10).optional(), version: z.uuid().nullable(), canEdit: z.boolean(), cells: z.array(radarCellSchema).max(1024) }).superRefine((s, ctx) => {
+  const keys = new Set<string>();
+  for (const c of s.cells) {
+    const key = `${c.x}:${c.y}`;
+    if (c.x >= (s.width ?? s.size) || c.y >= (s.height ?? s.size) || keys.has(key) || !s.canEdit && !c.revealed && !c.alwaysVisible) ctx.addIssue({ code: 'custom', message: 'Invalid radar projection.' });
+    keys.add(key);
+  }
+  if (!s.version && s.cells.length) ctx.addIssue({ code: 'custom', message: 'Uninitialized radar contains cells.' });
+});
+const common = { floor: radarFloorSchema, version: z.uuid() };
+const legacySize = z.union([z.literal(8), z.literal(12)]);
+const legacyPosition = { x: z.number().int().min(0).max(11), y: z.number().int().min(0).max(11) };
+export const radarCommandSchema = z.discriminatedUnion('operation', [
+  z.strictObject({ operation: z.literal('size'), floor: radarFloorSchema, version: z.uuid().nullable(), size: legacySize }),
+  z.strictObject({ operation: z.literal('install'), floor: radarFloorSchema, version: z.uuid().nullable(), size: legacySize, blueprint: floorBlueprintSchema }),
+  z.strictObject({ operation: z.literal('visibility'), ...common, ...legacyPosition, revealed: z.boolean() }),
+  z.strictObject({ operation: z.literal('marker'), ...common, ...legacyPosition, marker: radarMarkerSchema.nullable() }),
+]);
+export type RadarSnapshot = z.infer<typeof radarSnapshotSchema>;
+export type RadarCommand = z.infer<typeof radarCommandSchema>;
+export type RadarCell = z.infer<typeof radarCellSchema>;
+export type RadarMarker = z.infer<typeof radarMarkerSchema>;
+export function radarCoordinate(x: number, y: number) { let n = x + 1, column = ''; while (n > 0) { n--; column = String.fromCharCode(65 + n % 26) + column; n = Math.floor(n / 26); } return `${column}${y + 1}`; }
+export function radarGrid(snapshot: RadarSnapshot): RadarCell[] {
+  const cells = new Map(snapshot.cells.map(c => [`${c.x}:${c.y}`, c]));
+  const width = snapshot.width ?? snapshot.size;
+  return Array.from({ length: width * (snapshot.height ?? snapshot.size) }, (_, i) => {
+    const x = i % width, y = Math.floor(i / width);
+    return cells.get(`${x}:${y}`) ?? { x, y, revealed: false, marker: null };
+  });
+}
+export type MapEntity = z.infer<typeof mapEntitySchema>;
+export type MapPin = z.infer<typeof mapPinSchema>;
+export const mapCommandSchema = z.discriminatedUnion('operation', [
+  z.strictObject({ operation: z.literal('configure'), floor: radarFloorSchema, version: z.uuid().nullable(), width: size, height: size, name: z.string().trim().max(100) }),
+  z.strictObject({ operation: z.literal('move-party'), ...common, ...position }),
+  z.strictObject({ operation: z.literal('radius'), ...common, radius: z.number().int().min(0).max(4) }),
+  z.strictObject({ operation: z.literal('fog'), ...common, ...position, revealed: z.boolean() }),
+  z.strictObject({ operation: z.literal('terrain'), ...common, ...position, type: z.enum(terrainTypes), label: z.string().trim().max(60), note: z.string().trim().max(240), alwaysVisible: z.boolean() }),
+  z.strictObject({ operation: z.literal('entity'), ...common, entity: mapEntitySchema.extend({ id: z.uuid().nullable(), name: z.string().trim().min(1).max(60), note: z.string().trim().max(500) }) }),
+  z.strictObject({ operation: z.literal('entity-delete'), ...common, id: z.uuid() }),
+  z.strictObject({ operation: z.literal('undo'), ...common }),
+  z.strictObject({ operation: z.enum(['approve', 'discard']), ...common, id: z.uuid() }),
+]);
+export type MapCommand = z.infer<typeof mapCommandSchema>;
+export const pinCommandSchema = z.discriminatedUnion('operation', [
+  z.strictObject({ operation: z.literal('create'), floor: radarFloorSchema, id: z.uuid(), ...position, category: z.enum(pinCategories), title: z.string().trim().min(1).max(80), note: z.string().trim().max(500) }),
+  z.strictObject({ operation: z.literal('edit'), floor: radarFloorSchema, id: z.uuid(), version: z.uuid(), category: z.enum(pinCategories), title: z.string().trim().min(1).max(80), note: z.string().trim().max(500) }),
+  z.strictObject({ operation: z.literal('clear'), floor: radarFloorSchema, id: z.uuid(), version: z.uuid(), cleared: z.boolean() }),
+  z.strictObject({ operation: z.literal('delete'), floor: radarFloorSchema, id: z.uuid(), version: z.uuid() }),
+]);
+export type PinCommand = z.infer<typeof pinCommandSchema>;
+export function partyPosition(snapshot: RadarSnapshot) { return snapshot.party ?? { x: Math.min(7, snapshot.size - 1), y: Math.min(7, snapshot.size - 1) }; }
+export function inMinimap(x: number, y: number, party: { x: number; y: number }) { return Math.abs(x - party.x) <= 4 && Math.abs(y - party.y) <= 4; }
+export function optimisticFloorMap(snapshot: RadarSnapshot, command: MapCommand | PinCommand, layer: 'map' | 'pin'): RadarSnapshot {
+  const next = structuredClone(snapshot);
+  if (layer === 'pin') {
+    const c = command as PinCommand, pins = next.pins ?? [];
+    if (c.operation === 'create') next.pins = pins.some(p => p.id === c.id) ? pins : [...pins, { ...c, version: c.id, createdBy: snapshot.actorId ?? null, authorName: 'You', cleared: false, createdAt: new Date().toISOString() }].map(({ id, version, createdBy, authorName, category, title, note, x, y, cleared, createdAt }) => ({ id, version, createdBy, authorName, category, title, note, x, y, cleared, createdAt }));
+    else if (c.operation === 'delete') next.pins = pins.filter(p => p.id !== c.id);
+    else next.pins = pins.map(p => p.id !== c.id ? p : c.operation === 'clear' ? { ...p, cleared: c.cleared } : { ...p, title: c.title, note: c.note, category: c.category });
+    return next;
+  }
+  const c = command as MapCommand;
+  if (c.operation === 'move-party') next.party = { x: c.x, y: c.y };
+  if (c.operation === 'fog') { const current = next.cells.find(p => p.x === c.x && p.y === c.y); if (current) current.revealed = c.revealed; else next.cells.push({ x: c.x, y: c.y, revealed: c.revealed, marker: null }); }
+  if (c.operation === 'entity-delete') next.entities = next.entities?.filter(e => e.id !== c.id);
+  if (c.operation === 'entity' && c.entity.id) next.entities = next.entities?.map(e => e.id === c.entity.id ? { ...c.entity, id: e.id } : e);
+  return next;
+}
+

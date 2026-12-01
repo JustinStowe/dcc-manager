@@ -60,7 +60,7 @@ private inventory, other crawlers' detailed sheets and future fog-of-war data ar
 not broadcast. Safe Room/Loot is enabled by migration 023; see `SAFE_ROOM_SETUP.md`.
 Crawler Menus and Haptic Link are enabled by 025; see `CRAWLER_MENUS_CHAT_SETUP.md`.
 The roster shares only name, crawler number, level and Health percentage. Map
-remains reserved for Phase 4.
+is enabled by 026; see `EXPLORATION_RADAR_SETUP.md` for GM fog and filtered player reads.
 
 ## Hosted GM/player acceptance
 

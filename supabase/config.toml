@@ -5,6 +5,11 @@
 # working directory name when running `supabase init`.
 project_id = "dcc-manager"
 
+[functions.ai-map-copilot]
+# Verify current user JWTs in the handler through Auth.getUser, then enforce
+# campaign GM ownership. Avoid the gateway's legacy JWT-secret-only check.
+verify_jwt = false
+
 [api]
 enabled = true
 # Port to use for the API URL.

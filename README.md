@@ -574,8 +574,8 @@ survive refresh/disconnection and do not automatically change game state at zero
 Private automatic alerts cover saferoom point authorization, resolved marked
 Skill advancement and crossing below 30% Health. HUD updates preserve sheet edits.
 
-Crawler Menus and Haptic Link are added by 025; Exploration Radar remains the next
-approved phase and its Map button stays unavailable. Safe Room rewards are added by
+Crawler Menus and Haptic Link are added by 025; Exploration Radar enables Map in
+026. Safe Room rewards are added by
 023. Both themes are supported. No existing crawler data is rewritten by 022.
 
 See [HUD setup and acceptance](Docs/HUD_NOTIFICATIONS_SETUP.md).
@@ -635,3 +635,32 @@ Slot/resource operations remain authoritative. No crawler data is rewritten and
 no chat history, floor briefing or reward is invented during migration.
 
 See [setup and GM/player acceptance](Docs/CRAWLER_MENUS_CHAT_SETUP.md).
+
+## Map & Minimap with GM co-pilot (026–028)
+
+Apply missing migrations **026 → 027 → 028** in order. Open **Map** in the HUD,
+click the live minimap, or press **M**. The existing sheet, HUD and Light/Dark
+modes remain in place. New sectors default to 16×16 tiles at 330 ft/tile;
+existing maps retain their dimensions. The centered 9×9 minimap has a ¼-mile
+radius, compass, colored entity pips and nearby shared pins.
+
+GMs move the party with tile clicks or 330-ft steps, control fog/terrain and
+entity stealth, and undo recent map changes. Players receive explored terrain,
+published landmarks and permitted entities; hidden and distant mobs are filtered
+on the server. Shared pins support canonical authors, clearing by any member,
+and editing/deletion by their author or GM. Undo never reverts shared pins.
+
+The **GM AI Map Co-Pilot** creates bounded sector drafts, interprets commands or
+describes places. Review its dashed staging preview, then **Approve & Publish**
+or **Discard**. Explored replacement requires explicit permission; AI never
+writes pins. Exact movement/simple hidden-mob commands need no Groq call. Other
+requests use one capped call, shared cooldown/day limits and cached drafts;
+manual tools remain available on missing configuration or rate limits.
+
+The co-pilot requires deployment of the **ai-map-copilot** Supabase Edge Function
+and a **separate Edge GROQ_API_KEY secret**; Next's `.env.local` is not copied
+there. Existing Race/Class AI continues using Next's configuration. No hosted
+migration/deployment or live provider request was performed during development.
+See [installation and GM/player acceptance](Docs/DUAL_SCALE_MAP_SETUP.md).
+The earlier [radar/AI blueprint guide](Docs/EXPLORATION_RADAR_SETUP.md) records
+026/027 history and budgeting details; 028 replaces their original map screen.

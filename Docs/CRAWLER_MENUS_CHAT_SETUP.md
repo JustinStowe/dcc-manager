@@ -144,4 +144,7 @@ For an upgrade check, clone a database with existing data through 024, run
 rewards/access in that disposable clone and snapshots every existing project row.
 Do not run these fixture scripts against a live game.
 
-Exploration Radar/Map remains the next approved phase.
+Exploration Radar/Map is implemented in 026; see `EXPLORATION_RADAR_SETUP.md`.
+Its Safe Room pins and Floor Status discoveries remain separate explicit GM
+references; neither changes actual saferoom access. On November 29, 2026, the
+user confirmed chat works and requested the exploration phase.

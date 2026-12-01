@@ -67,8 +67,10 @@ part of the active milestone, rather than deferred work.
 | GM-pushed Class specialization menus | Implemented in 021 for Floors 6, 9 and 12 with private per-crawler choices and immutable history; GM-authored benefits are applied manually; hosted acceptance pending |
 | HUD Phase 1: notifications, banners and floor timers | Complete; user confirmed migration 022 applied and tests check out on November 27, 2026 |
 | Safe Room loot and Achievements Codex | Complete; user confirmed migration 023 applied and checks passed on November 27, 2026; later 024 bulk saferoom/UI changes preserved |
-| Crawler Menus and Haptic Link | Phase 3 implemented in 025; minimal party roster, private story drawer, published floor status, persistent Party/Whisper chat and optional action feed; local verification recorded below; apply 025 after 024 and complete hosted acceptance |
-| Exploration Radar | Approved Phase 4; implementation pending |
+| Crawler Menus and Haptic Link | Phase 3 accepted; user confirmed chat works and requested Phase 4 on November 29, 2026; detailed multi-account checklist remains available |
+| Exploration Radar | Phase 4 implemented in 026; per-floor abstract grid, GM fog/markers, filtered player reads and optional collapsible minimap; verification below; apply 026 after 025 and complete hosted acceptance |
+| AI-assisted dungeon floors | Implemented in 027; GM guidance, bounded eight-room blueprint, connected local layout, preview/empty-map install and conservative Groq budgets; verification below; apply after 026 |
+| Dual-scale maps, shared pins and GM co-pilot | Implemented in 028; existing HUD/themes, 330-ft grid, live centered minimap, server-filtered entities, pin ownership, staging/publish/Undo and bounded Edge AI; hosted installation/acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -96,6 +98,153 @@ consumable quantity use, and one-time potions for newly created spellcasters.
 The new potion/UI update adds 32 further cases. Its source harness passes 334
 cases with mocked boundary/view checks. Real application checks, migration 006,
 and live SQL/browser acceptance remain pending. See `Docs/POTIONS_UI_SETUP.md`.
+
+## Dual-scale Map & Minimap / GM co-pilot (028, November 29, 2026)
+
+The user confirmed extending existing campaign/radar tables. The supplied HTML
+mockup is an interaction reference: implementation retains the existing HUD,
+character sheet, Light/Dark modes, dialogs and verified per-game roles. This
+supersedes the original 026 palette/minimap and 027 generator screen. The 027
+bounded blueprint endpoint remains compatible; its allowance ledger also serves
+the Edge co-pilot.
+
+- [x] Extend floor metadata and normalized cells with a 330-ft grid, default
+  16×16 configurable 8–32 per axis, party coordinates and reveal radius.
+- [x] Always-accessible centered 9×9 minimap, compass/pips, nearby-pin toggle,
+  responsive collapse, full map and editing-aware M shortcut.
+- [x] GM movement/step pad, auto-reveal, fog/terrain tools, live entities/stealth
+  and bounded Undo that excludes shared pins.
+- [x] Shared explored-tile pins with server author/time, shared clearing,
+  owner/GM editing/deletion, idempotent creation and version checks.
+- [x] RLS and snapshots withhold hidden terrain/entities, distant mobs and GM
+  staging. Reuse private Realtime invalidation plus focus/online/poll recovery;
+  protect optimistic writes from older reads and cross-floor save responses.
+- [x] Add JWT/GM-verified `ai-map-copilot` Edge Function, compact authoritative
+  local context, strict schemas, fixed bounds and reviewed stage/publish/discard.
+  Generated terrain stays hidden; explored replacement requires explicit GM
+  permission. Tile/entity/destination previews are GM-only. AI cannot write pins.
+- [x] Parse exact 330-ft movement and simple hidden-mob commands without Groq.
+  Other prompts use one capped call, no retries, cached drafts and the shared
+  027 cooldown/day limits. Missing keys and 429s retain manual editing/prompts.
+- [x] Preserve old floor sizes, versions, coordinates, fog and notes; relocate
+  legacy Mob/NPC markers into filtered entities and archive original markers.
+  Preserve advancement/selection/reward/chat records and all unrelated changes.
+- [ ] Apply missing 026 → 027 → 028 migrations to the configured hosted project.
+- [ ] Set separate Edge secrets, deploy the function and run real GM/player
+  Realtime/reconnect and configured Groq acceptance.
+
+Verification: 26 isolated database suites passed, including map privacy/bounds,
+pin ownership/idempotency, pin-independent Undo, staging/explored protection and
+all prior selection/resource/reward/HUD/chat regressions. The 027→028 upgrade
+check preserves every existing project row/version except the documented marker
+relocation, retaining original marker rows privately. New tests exercise Edge
+JWT/GM rejection, bounded requests, zero-call commands, strict validation,
+cooldowns/cache, optimistic rollback and stale/cross-floor responses. Browser
+checks using actual components/hooks with synthetic storage/provider responses
+covered desktop and 390px layouts, both themes, movement, hidden player data,
+staging/approval, shared pins across windows and M access. A duplicate editor key
+found during pin entry was fixed and covered by a regression case. `npm run check`
+passed 1,368 tests (four opt-in provider cases skipped), lint, app and Edge
+TypeScript checks, and production build. Undo also refuses to strand shared pins
+outside restored map dimensions; the final 26-suite run and upgrade clone passed.
+No hosted writes or live
+Groq requests were made. See `Docs/DUAL_SCALE_MAP_SETUP.md`.
+
+## AI-assisted dungeon floors (027, November 29, 2026)
+
+Historical 027 screen/workflow; the active UI is replaced by 028 above.
+
+- Added **Map → Generate floor · System AI · GM** with optional short guidance and
+  8×8/12×12 preview. Groq describes eight rooms; local typed code places distinct
+  anchors and joins them with orthogonal zones. The entry, exit and at least one
+  Safe Room are validated. No crawler story, inventory, catalog or sourcebook PDF
+  is transmitted. The response contains no automated stats, loot or rule grants.
+- Added a generic Room marker and visible GM-only mapped-zone dots for hidden
+  connectors. Players continue to receive identical unknown placeholders for
+  all hidden cells, including generated room/connector metadata.
+- Generation makes no map changes. A separate explicit Apply installs the whole
+  connected layout atomically, with every cell hidden, only on a nonexistent or
+  empty version-matched floor map. Existing prepared/revealed cells cannot be
+  replaced. Stale/invalid/disconnected installs fail without partial rows. Title
+  and overview are retained in the entry marker's note; other notes remain editable.
+- Reused Groq SDK/strict Zod schemas with a one-attempt purpose policy, 1,600 output
+  tokens and a UTF-8 byte-based prompt/schema allowance including framing headroom.
+  The full estimated request must fit a 6,000-token reservation. Existing AI
+  purposes retain their original repair policy. There is no automatic retry,
+  background generation, model fallback or higher-tier fallback.
+- Added durable shared reservations: one new floor request/minute across games,
+  20 per rolling 24 hours, a 24-hour identical-draft cache, persisted provider
+  cooldowns and coordinated quiet time with crawler AI. Pending requests block
+  competing floor work for up to five minutes before lease recovery. Budget
+  accounting charges at least 6,000 per floor attempt, including failures, and at
+  least 5,000 per crawler AI attempt or its actual usage when greater. Once floor
+  generation is active that day, both paths enforce a conservative 160,000-token
+  rolling-day envelope. Cache hits create no new reservation/provider request.
+- The safeguards target the configured default strict model's published free
+  profile, not a guarantee about all Groq organization usage. Other applications,
+  deployments, account-specific/model limits or provider accounting can still
+  cause 429 responses; the UI honors Retry-After, keeps guidance/earlier preview
+  and leaves manual maps available. GROQ_FLOOR_MODEL optionally overrides GROQ_MODEL.
+- Migration 027 preserves every existing row/version, map cell, crawler benefit,
+  reward and private chat/read state. It adds empty AI history, checked budgets
+  and atomic installation. The API key stays server-side and .env.local is untouched.
+
+Verification: application checks passed 1,348 tests (four opt-in provider cases
+skipped), lint, typecheck and production build. All 22 isolated SQL suites passed,
+including AI budgets/privacy, connected hidden installation and previous map,
+selection, resource, reward, HUD and chat regressions. Final budget checks and
+upgrade verification preserved all earlier rows and prepared maps. Browser preview with
+synthetic AI/storage verified guidance, 429 cooldown, twelve-column preview,
+separate installation, player fog, existing-map protection and both themes/390px
+layout. No live Groq calls or real campaign writes were made. Apply 027 after 026;
+see `Docs/EXPLORATION_RADAR_SETUP.md` for setup and acceptance.
+
+## Exploration Radar Phase 4 (026, November 29, 2026)
+
+The user confirmed chat works after the compatibility fix and approved moving
+to Phase 4. The existing sheet, HUD, Safe Room, GM selection controls and Haptic
+Link remain in place.
+
+- Enabled **Map** in the HUD. Each floor has an optional 8×8 or 12×12 abstract
+  room/corridor/intersection grid, initially absent. The GM explicitly creates it;
+  every cell starts hidden. Expanding 8×8 to 12×12 preserves all existing cells,
+  visibility and notes. Shrinking/resetting is intentionally unavailable.
+- GM Reveal / hide is one click per cell. The marker palette supports Safe Room,
+  Stairwell, Mob/Boss, NPC and Party, with an optional public label/note. A marker
+  can be prepared under fog without revealing it. Removing a marker keeps cell
+  visibility. Keyboard arrows navigate cells; explicit selection brings the
+  marker editor/details into view without moving focus during ordinary live reads.
+- Players have read-only access to revealed cells and marker details. Hidden
+  records, types, labels and notes are filtered in both SQL snapshots and direct
+  table RLS, including after a revealed cell is hidden again. The GM can inspect
+  prepared hidden markers. Current membership and selected-game boundaries apply.
+- Added optional Pin minimap, a minimized bottom-left pill and compact thumbnail
+  opposite Haptic Link. Open radar provides the full interactive view. Pinning is
+  local to the current floor/page; closed, unpinned maps do not poll. Reads reuse
+  private payload-free invalidation and visible-page recovery without page refresh.
+- Every write checks current GM role and the opening map version. Concurrent/stale
+  edits fail without overwriting newer work; failed marker drafts remain in place.
+  Controls stay locked until a fresh read replaces the just-saved version. Marker
+  edits keep their opening version through background refreshes.
+- Map markers grant no saferoom access, advancement, loot, movement, combat state
+  or automatic Floor Status briefing entries. Existing briefings remain explicit
+  published references. This is an abstract table aid; no tactical ranges, tokens,
+  movement tracking, automated discovery or AI generation were introduced.
+- Migration 026 creates empty map/cell tables and checked functions only. An
+  isolated 025→026 upgrade preserved every existing public project row, including
+  crawler/profile JSON and versions, reconciliation/benefits, rewards/receipts,
+  timers, notification reads, Party messages, private whispers and chat reads.
+
+Verification: `npm run check` passed **1,328 tests** (four opt-in provider cases
+skipped), lint, typecheck and production build. All twenty isolated SQL suites
+passed, including two new exploration suites and all eighteen previous regressions.
+The upgrade fixture passed. Browser preview with real components and synthetic
+storage verified creation/expansion, hidden marker preparation, reveal/player
+details, stale-save rejection with draft preservation, explicit-selection focus,
+keyboard navigation, minimap/chat placement and both themes at desktop/390px sizes.
+The final 12-column phone map has no horizontal overflow, and no browser errors
+were recorded. Hosted migration and authenticated GM/player acceptance remain
+pending. Apply 026 after 025; see `Docs/EXPLORATION_RADAR_SETUP.md`.
 
 ## Haptic Link browser compatibility fix (November 29, 2026)
 
@@ -161,7 +310,8 @@ player read-only floor/timer controls, Party/whisper drafts, minimize/switch/sen
 recovery, non-interrupting live messages, the opt-in feed control and both themes
 at desktop/390px sizes. A phone scrollbar overflow was corrected and rechecked;
 no browser errors were recorded. Hosted migration and authenticated GM/two-player
-acceptance remain pending. Apply 025 after 024; see `Docs/CRAWLER_MENUS_CHAT_SETUP.md`.
+acceptance were pending at implementation. On November 29 the user confirmed chat
+works and requested Phase 4. The full checklist remains in `Docs/CRAWLER_MENUS_CHAT_SETUP.md`.
 
 ## Safe Room Phase 2 (023, November 27, 2026)
 
