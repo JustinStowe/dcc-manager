@@ -2,6 +2,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent, type MouseEvent } from 'react';
 import { useSafeRoom } from '@/controllers/use-safe-room';
 import { LOOT_TIERS, safeRoomQuerySchema, tierLabel, type SafeRoomQuery } from '@/domain/safe-room';
+import { GmPrepOnly } from './gm-console-context';
 import { SafeRoomAward } from './safe-room-award';
 import styles from '@/styles/safe-room.module.css';
 
@@ -86,10 +87,10 @@ export function SafeRoomWorkspace({ campaignId, crawlerId, crawlerName, isGm, on
           <article className={styles.achievementCard} aria-label="System AI achievement card">{achievement ? <><p className={styles.eyebrow}>System AI · Achievement · Floor {achievement.floor}</p><h3>{achievement.title}</h3><p><strong>Trigger:</strong> {achievement.trigger}</p><blockquote>{achievement.description}</blockquote>{achievement.rewardText && <p><strong>Reward / ruling:</strong> {achievement.rewardText}</p>}{achievement.existing && <p>Historical award · already received.</p>}{achievement.boxId && <button type="button" onClick={jumpBox}>Open Reward Box</button>}<p>Text rewards do not automatically change stats, Skills, Favor or equipment.</p></> : <p>Select an achievement to view its System AI card.</p>}</article>
         </div>
       </>}
-      {isGm && <>
+      {isGm && <GmPrepOnly>
         <SafeRoomAward floor={snapshot.floor} achievements={snapshot.achievements} selectedAchievement={achievement ?? null} pending={state.pending} save={state.save} />
         <details className={styles.gmDesk}><summary>Existing Custom Earth incentive review · {snapshot.incentive}</summary><p>The earlier Race/Class decision remains recorded. Issue its one reviewed box using the award form, or record that its rewards were already fulfilled manually. Never repeat Potion ranks or boxes.</p>{['issue-once', 'already-received'].includes(snapshot.incentive) && <form onSubmit={reconcile}><label>Existing reward notes<textarea name="note" maxLength={500} required /></label><label className={styles.check}><input type="checkbox" required /> I verified that the single incentive was already fulfilled.</label><button type="submit">Record existing incentive as fulfilled</button></form>}</details>
-      </>}
+      </GmPrepOnly>}
     </>}
   </section>;
 }

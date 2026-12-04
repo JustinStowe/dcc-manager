@@ -6,6 +6,7 @@ const date = z.iso.datetime({ offset: true });
 export const floorTimerSchema = z.strictObject({
   floor: z.number().int().min(1).max(18), version: z.uuid(),
   running: z.boolean(), deadline: date.nullable(), remaining: z.number().int().min(0).max(31536000),
+  resetSeconds: z.number().int().min(0).max(31536000).nullable().optional(),
 });
 export const notificationSchema = z.strictObject({
   sequence: sequenceSchema, category: z.enum(ALERT_CATEGORIES), title: z.string().min(1).max(120),
@@ -27,6 +28,8 @@ export const hudCommandSchema = z.discriminatedUnion('operation', [
   z.strictObject({ operation: z.literal('read-all'), through: sequenceSchema }),
   z.strictObject({ operation: z.literal('timer-set'), floor: z.number().int().min(1).max(18), version: z.uuid().nullable(), seconds: z.number().int().min(0).max(31536000), start: z.boolean() }),
   z.strictObject({ operation: z.enum(['timer-pause', 'timer-resume', 'timer-clear']), floor: z.number().int().min(1).max(18), version: z.uuid() }),
+  z.strictObject({ operation: z.literal('timer-adjust'), floor: z.number().int().min(1).max(18), version: z.uuid(), delta: z.union([z.literal(-300), z.literal(300)]) }),
+  z.strictObject({ operation: z.literal('timer-reset'), floor: z.number().int().min(1).max(18), version: z.uuid() }),
 ]);
 export type HudCommand = z.infer<typeof hudCommandSchema>;
 

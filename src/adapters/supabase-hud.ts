@@ -5,8 +5,8 @@ import { createClient } from '@/utils/supabase/server';
 import { campaignDatabaseError } from './supabase-campaign-repository';
 
 function hudError(error: { code?: string }) {
-  if (error.code === '40001') return new Error('The timer changed in another session. Close and reopen Floor Collapse before trying again.');
-  if (error.code === '22023' || error.code === '23514') return new Error('Check the alert, floor and timer values. A running timer needs time remaining.');
+  if (error.code === '40001') return new Error('The timer changed in another session. Refresh the timer and review before retrying.');
+  if (error.code === '22023' || error.code === '23514') return new Error('Check the alert, floor and timer values. Set a starting duration before Reset; a running timer needs time remaining.');
   if (error.code === '54000') return new Error('Too many alerts. Wait a minute before broadcasting again.');
   return campaignDatabaseError(error);
 }

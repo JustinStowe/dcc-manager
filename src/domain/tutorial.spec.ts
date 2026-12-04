@@ -80,7 +80,7 @@ describe('Human Tutorial creation', () => {
   it('rejects saved Mana above the enhanced maximum', () => {
     expect(() => restoreTutorialProfile({ ...createTutorialProfile(tutorialDraftFixture()), mana: 7 })).toThrow(RangeError);
   });
-  it('rejects negative AI Favor and unknown versions', () => {
+  it('rejects negative Favor and unknown versions', () => {
     const p = createTutorialProfile(tutorialDraftFixture());
     expect(() => restoreTutorialProfile({ ...p, favor: -1 })).toThrow(RangeError);
     expect(() => restoreTutorialProfile({ ...p, version: 2 })).toThrow(RangeError);

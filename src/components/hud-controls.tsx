@@ -34,7 +34,7 @@ export function BroadcastForm({ campaignId, crawlers, onSaved, onPending, initia
   }
   return <details open={initiallyOpen} className={styles.compose}><summary>GM broadcast</summary><form onSubmit={submit}>
     <fieldset disabled={mutation.pending} className={styles.fields}>
-      <label>Send to<select name="crawlerId"><option value="">All Crawlers</option>{crawlers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <label>Send to<select name="crawlerId"><option value="">All game members</option>{crawlers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <label>Category<select name="category">{ALERT_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></label>
       <label>Title<input name="title" required maxLength={120} placeholder="A message from the System…" /></label>
       <label>Message<textarea name="body" required maxLength={2000} rows={3} /></label>

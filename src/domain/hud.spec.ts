@@ -25,6 +25,8 @@ describe('HUD countdown and notification rules', () => {
     for (const value of ['-1', '1.5', '1e4', '9223372036854775808']) expect(sequenceSchema.safeParse(value).success).toBe(false);
   });
   it('strictly checks bounds and rejects unrecognized mutation fields', () => {
+    expect(hudCommandSchema.safeParse({operation:'timer-adjust',floor:3,version:timer.version,delta:300}).success).toBe(true);
+    expect(hudCommandSchema.safeParse({operation:'timer-adjust',floor:3,version:timer.version,delta:60}).success).toBe(false);
     expect(floorTimerSchema.safeParse({ ...timer, floor: 19 }).success).toBe(false);
     const command = { operation: 'timer-set', floor: 3, version: null, seconds: 10, start: true };
     expect(hudCommandSchema.safeParse(command).success).toBe(true);

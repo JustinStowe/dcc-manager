@@ -636,6 +636,23 @@ no chat history, floor briefing or reward is invented during migration.
 
 See [setup and GM/player acceptance](Docs/CRAWLER_MENUS_CHAT_SETUP.md).
 
+## Syndicate GM Console — Phase 1 (029)
+
+Apply **029** after 028. The GM game page now uses a fixed top bar with a saved
+party roster, adventurer record and System panel. Panels scroll independently;
+smaller screens switch between them. Player screens retain their existing HUD.
+
+Live locks authoring while keeping session vitals, broadcasts and timer/map
+operations available. Prep exposes the existing editing tools. The working floor
+selects the GM map/timer without changing adventurer floors. Floor Collapse adds
+atomic ±5m and Reset to the configured starting duration, paused. Existing timers
+remain intact; configure their duration once before Reset becomes available.
+
+System Broadcast uses existing HUD alerts and reaches every current member.
+No new AI configuration is required. Full roster integration, staging and new
+workspace tabs remain the approved later phases. See
+[setup and GM/player acceptance](Docs/GM_CONSOLE_SETUP.md).
+
 ## Map & Minimap with GM co-pilot (026–028)
 
 Apply missing migrations **026 → 027 → 028** in order. Open **Map** in the HUD,

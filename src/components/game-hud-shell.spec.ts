@@ -3,6 +3,8 @@ import { GameHudShell, Notifications } from './game-hud-shell';
 import { BroadcastForm, TimerControls } from './hud-controls';
 import { SheetModal } from './sheet-modal';
 import { ExplorationRadar } from './exploration-radar';
+import { GmConsoleTimer } from './gm-console-timer';
+import { GmTopBar } from './gm-console-top-bar';
 import type { HudSnapshot } from '@/domain/hud';
 import { PG_IDS as I } from '@/test/progression-fixture';
 const shared = vi.hoisted(() => ({ state: [] as unknown[], cursor: 0, save: vi.fn(), refresh: vi.fn(), error: null as string | null }));
@@ -25,6 +27,9 @@ describe('HUD roles and existing workspace', () => {
   it('does not put GM composition controls in a player notification drawer', () => { shared.cursor = 0; const tree = nodes(Notifications({ campaignId: I.game, floor: 3, snapshot, isGm: false, crawlers: [], refresh: shared.refresh, onPending: vi.fn() })); expect(tree.some(n => n.type === BroadcastForm)).toBe(false); });
 });
 describe('floor timer editing', () => {
+  it('uses server-side five-minute commands and the current timer version', async () => { shared.cursor=0; const tree=nodes(GmConsoleTimer({campaignId:I.game,floor:3,snapshot:{...snapshot,timer:{...timer,resetSeconds:3600}},refresh:shared.refresh,onPending:vi.fn()})); const b=tree.find(n=>n.props['aria-label']==='Add five minutes')!; await (b.props.onClick as (e:unknown)=>Promise<void>)({currentTarget:{dataset:{operation:'adjust',delta:'300'}}}); expect(shared.save).toHaveBeenCalledWith(I.game,{operation:'timer-adjust',floor:3,version:I.version,delta:300}); });
+  it('disables Reset for legacy timers until a starting duration is explicitly configured', () => { shared.cursor=0; const tree=nodes(GmConsoleTimer({campaignId:I.game,floor:3,snapshot,refresh:shared.refresh,onPending:vi.fn()})); expect(tree.find(n=>n.props.children==='Reset')?.props.disabled).toBe(true); });
+  it('keeps working-floor and mode writes separate from adventurer edits', async () => { const save=vi.fn().mockResolvedValue(true), tree=nodes(GmTopBar({name:'Game',state:{mode:'live',floor:3,version:I.version,updatedAt:null},pending:false,locked:false,save,timer:'Timer',broadcast:vi.fn(),account:'Account'})); await (tree.find(n=>n.type==='select')!.props.onChange as (e:unknown)=>unknown)({currentTarget:{value:'6'}}); expect(save).toHaveBeenCalledWith({operation:'floor',version:I.version,floor:6}); await (tree.find(n=>n.props['data-mode']==='prep')!.props.onClick as (e:unknown)=>unknown)({currentTarget:{dataset:{mode:'prep'}}}); expect(save).toHaveBeenCalledWith({operation:'mode',version:I.version,mode:'prep',floor:3}); });
   it('keeps the opening version when a remote timer update arrives during editing', async () => {
     function render(version: string) { shared.cursor = 0; return nodes(TimerControls({ campaignId: I.game, floor: 3, timer: { ...timer, version }, onSaved: shared.refresh })); }
     render(I.version); const tree = render(I.other);

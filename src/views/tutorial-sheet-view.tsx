@@ -39,7 +39,7 @@ export function TutorialSheetView({ crawler, profile, number, version, isGm, inv
         <div className={styles.sheetName}><span>Name</span><h2><SheetInlineEdit context={context} field="name" label="Crawler name" value={crawler.name} editable={!isGm} /></h2></div>
         <dl className={styles.identityGrid}>
           <IdentityField name="Race" value={selection?.raceName ?? 'Human (Tutorial)'} /><IdentityField name="Gender / pronouns" value={profile.pronouns || 'Not specified'} />
-          <IdentityField name="Level" value={String(metadata?.level??1)} /><div className={styles.identityField}><dt>Crawler Number</dt><dd><SheetInlineEdit context={context} field="number" label="Crawler Number" value={number} prefix="#" editable={isGm} /></dd></div>
+          <IdentityField name="Level" value={String(metadata?.level??1)} /><div className={styles.identityField}><dt>Adventurer Number</dt><dd><SheetInlineEdit context={context} field="number" label="Adventurer Number" value={number} prefix="#" editable={isGm} /></dd></div>
           <IdentityField name="Class" value={selection?.className ?? 'Third Floor selection'} />{specialization&&<IdentityField name="Specialization" value={specialization.name}/>}<div className={styles.identityField}><dt>Floor</dt><dd><SheetInlineEdit context={context} field="floor" label="Floor" value={floor} max={18} editable={isGm} /></dd></div>
         </dl>
       </div>
@@ -55,7 +55,7 @@ export function TutorialSheetView({ crawler, profile, number, version, isGm, inv
         <p className={styles.sheetHint}>Each slot absorbs {tutorialModifier(profile.stats.constitution.enhanced)} net damage. Resolve defenses first; each hit discards leftover damage.</p>
         <dl className={styles.resourceGrid}>
           <div className={styles.manaResource}><dt>Mana · current / max</dt><dd><SheetInlineEdit context={context} field="mana" label="Current Mana" value={profile.mana} min={0} max={profile.stats.intelligence.enhanced} editable /><span> / {profile.stats.intelligence.enhanced}</span></dd></div>
-          <div className={styles.favorResource}><dt className={styles.visuallyHidden}>AI Favor</dt><dd><FavorManager context={context} favor={profile.favor} isGm={isGm} /></dd></div><div><dt>Move</dt><dd>{selection?.move ?? 20} <small>ft</small></dd></div><div><dt>Step</dt><dd>{selection?.step ?? 10} <small>ft</small></dd></div><div><dt>Size</dt><dd>{(selection?.size ?? 4) === 4 ? 'Medium' : selection?.size === 5 ? 'Large' : 'Size'} <small>({selection?.size ?? 4})</small></dd></div>
+          <div className={styles.favorResource}><dt className={styles.visuallyHidden}>Favor</dt><dd><FavorManager context={context} favor={profile.favor} isGm={isGm} /></dd></div><div><dt>Move</dt><dd>{selection?.move ?? 20} <small>ft</small></dd></div><div><dt>Step</dt><dd>{selection?.step ?? 10} <small>ft</small></dd></div><div><dt>Size</dt><dd>{(selection?.size ?? 4) === 4 ? 'Medium' : selection?.size === 5 ? 'Large' : 'Size'} <small>({selection?.size ?? 4})</small></dd></div>
         </dl>
         <div className={styles.defenseGrid}><div><span>Evade</span><strong>d20 + {totals.evade}</strong><small>DEX modifier + {totals.gear.evade} gear; other Buffs manual</small></div><div><span>Damage resistance</span><strong>{totals.dr} DR</strong><small>{loadout?.defenseBase ?? 0} non-gear + {totals.gear.dr} equipped gear</small></div></div>
         <SheetSection title="Defenses & Stat Breakdown">

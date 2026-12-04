@@ -14,7 +14,7 @@ import { Countdown } from './floor-countdown';
 import { CrawlerMenus } from './crawler-menus';
 import { ExplorationRadar } from './exploration-radar';
 
-function BannerRegion({ count, children }: { count: number; children: ReactNode }) {
+export function BannerRegion({ count, children }: { count: number; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const region = ref.current;

@@ -23,7 +23,7 @@ export async function executeSheetCommand(workspace:CampaignWorkspace,form:FormD
   else if(operation==='typed-defenses')payload={defenses:restoreDefenses(source.defenses)};
   else if(operation==='healing')payload={amount:bounded(source.amount,1,10)};
   else if(operation==='mana')payload={value:bounded(source.value,0,official.profile.stats.intelligence.enhanced)};
-  else if(operation==='favor-use'){if(official.profile.favor<1)throw new RangeError('No AI Favor available.');payload={};}
+  else if(operation==='favor-use'){if(official.profile.favor<1)throw new RangeError('No Favor available.');payload={};}
   else if(operation==='favor-award'){const amount=bounded(source.amount,1,2147483647);bounded(official.profile.favor+amount,0,2147483647);payload={amount};}
   else if(operation==='name'){if(role!=='player')throw new Error('Only the owning player can rename their crawler.');if(typeof source.value!=='string'||!source.value.trim()||Array.from(source.value.trim()).length>200)throw new RangeError('Enter a name of 1–200 characters.');payload={value:source.value.trim()};}
   else if(['number','level','floor','defense'].includes(operation))payload={value:bounded(source.value,operation==='defense'?0:1,operation==='floor'?18:operation==='level'?1000:operation==='defense'?10000:2147483647)};

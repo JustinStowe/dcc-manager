@@ -9,9 +9,10 @@ import styles from '@/styles/campaign-header.module.css';
 export interface CampaignMenuProps {
   campaignId: string; campaignName: string; isGm: boolean;
   gameCode?: string; acceptingPlayers?: boolean;
+  allowManagement?: boolean;
 }
 
-export function CampaignMenu({ campaignId, campaignName, isGm, gameCode, acceptingPlayers }: CampaignMenuProps) {
+export function CampaignMenu({ campaignId, campaignName, isGm, gameCode, acceptingPlayers, allowManagement = true }: CampaignMenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -31,8 +32,9 @@ export function CampaignMenu({ campaignId, campaignName, isGm, gameCode, accepti
         <h2 id={`${panelId}-gm`} className={styles.sectionTitle}>Game management</h2>
         {!isGm ? <p className={styles.muted}>Only the GM can manage this game.</p> : <>
           {gameCode && <GameCode code={gameCode} />}
-          {acceptingPlayers !== undefined && <JoinSwitch campaignId={campaignId} accepting={acceptingPlayers} />}
-          <div className={styles.deleteGame}><DeleteGame game={{ id: campaignId, name: campaignName }} /></div>
+          {!allowManagement && <p>Switch to Prep to change joining settings or delete the game.</p>}
+          {allowManagement && acceptingPlayers !== undefined && <JoinSwitch campaignId={campaignId} accepting={acceptingPlayers} />}
+          {allowManagement && <div className={styles.deleteGame}><DeleteGame game={{ id: campaignId, name: campaignName }} /></div>}
         </>}
       </section>
       <hr className={styles.divider} />

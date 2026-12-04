@@ -31,7 +31,7 @@ export function TutorialCreationView({ campaignId, owners, conversion, profileSl
           <label>Owner<select name="ownerUserId" value={model.values.ownerUserId} onChange={actions.onChange}>{owners.map((owner) => <option key={owner.id} value={owner.id}>{owner.label}</option>)}</select></label>
           <label>Name<input name="name" value={model.values.name} onChange={actions.onChange} required maxLength={200} /></label>
           <label>Gender / pronouns (optional)<input name="pronouns" value={model.values.pronouns} onChange={actions.onChange} maxLength={80} /></label>
-          {!profileSlot && <p>A unique Crawler Number will be assigned within this game when saved.</p>}
+          {!profileSlot && <p>A unique Adventurer Number will be assigned within this game when saved.</p>}
           <h3>2. Assign starting stats</h3>
           <p>{model.rollId ? 'Rolled method, locked to the saved results.' : 'Standard array: use 2, 3, 4, 5, and 6 once each. Enhanced and Unenhanced begin equal.'}</p>
           {STAT_KEYS.map((key) => <label key={key}>{key}<input name={key} type="number" min={2} max={6} step={1} required value={model.values[key]} readOnly={Boolean(model.rollId || savedProfile)} onChange={actions.onChange} /></label>)}
@@ -52,7 +52,7 @@ export function TutorialCreationView({ campaignId, owners, conversion, profileSl
           <p>Unarmed Combat starts at Rank 3. Choose another combat Skill at Rank 3. Heal starts at Rank 1, costs 2 Mana, and restores 2 health slots to yourself.</p>
           <label>Second combat Skill<select name="combatId" value={model.values.combatId} onChange={actions.onChange}>{TUTORIAL_CATALOG.combat.map((item) => <option key={item.id} value={item.id} disabled={selected.includes(item.name)}>{item.name} ({item.kind})</option>)}</select></label>
           <p>The hand-to-hand choices also include their prescribed Rank 3 Damage Effect: Iron Punch, Smush, Skullcracker, or Toss.</p>
-          <p>An attack Spell requires Intelligence of at least 4 and starts with 5 Standard Mana Potions. Record those in starting gear. New Humans start with 10 health slots, full Mana equal to Intelligence, and 1 AI Favor.</p>
+          <p>An attack Spell requires Intelligence of at least 4 and starts with 5 Standard Mana Potions. Record those in starting gear. New Humans start with 10 health slots, full Mana equal to Intelligence, and 1 Favor.</p>
           <h3>5. Story and starting gear (optional)</h3>
           {(['trauma', 'looseEnds', 'regret', 'gear'] as const).map((key) => <label key={key}>{key === 'trauma' ? 'Past trauma' : key === 'looseEnds' ? 'Loose ends' : key === 'regret' ? 'Regret' : 'Starting clothing, weapon, useful item, and weird stuff'}<textarea name={key} value={model.values[key]} onChange={actions.onChange} maxLength={key === 'gear' ? 4000 : 2000} rows={3} /></label>)}
           {conversion && <>

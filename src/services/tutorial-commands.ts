@@ -71,8 +71,8 @@ export async function executeTutorialCommand(workspace: CampaignWorkspace, form:
     case 'cast-heal': castTutorialHeal(entry.crawler.currentSegments, record.profile); break;
     case 'mana-spend': if (amount > record.profile.mana) throw new RangeError('Not enough Mana.'); break;
     case 'mana-recover': break;
-    case 'favor-spend': if (record.profile.favor < 1) throw new RangeError('No AI Favor available.'); break;
-    case 'favor-award': if (role !== 'gm') throw new Error('Only the GM can award AI Favor.'); break;
+    case 'favor-spend': if (record.profile.favor < 1) throw new RangeError('No Favor available.'); break;
+    case 'favor-award': if (role !== 'gm') throw new Error('Only the GM can award Favor.'); break;
     case 'stats': {
       if (role !== 'gm') throw new Error('Only the GM can edit existing stats.');
       stats = JSON.parse(text(form, 'stats')) as TutorialStats;
@@ -82,7 +82,7 @@ export async function executeTutorialCommand(workspace: CampaignWorkspace, form:
       notice = 'Stats saved. Health slots were preserved; Mana was clamped to its maximum.'; break;
     }
     case 'number':
-      if (role !== 'gm') throw new Error('Only the GM can edit Crawler Numbers.');
+      if (role !== 'gm') throw new Error('Only the GM can edit Adventurer Numbers.');
       crawlerNumber = number(form, 'crawlerNumber', 1, 2147483647); break;
     default: throw new RangeError('Unknown tutorial action.');
   }

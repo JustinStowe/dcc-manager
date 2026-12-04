@@ -1,6 +1,6 @@
 # Dungeon Crawler Carl Manager — Project Plan
 
-Last updated: November 29, 2026
+Last updated: December 3, 2026
 
 ## Goal
 
@@ -71,6 +71,7 @@ part of the active milestone, rather than deferred work.
 | Exploration Radar | Phase 4 implemented in 026; per-floor abstract grid, GM fog/markers, filtered player reads and optional collapsible minimap; verification below; apply 026 after 025 and complete hosted acceptance |
 | AI-assisted dungeon floors | Implemented in 027; GM guidance, bounded eight-room blueprint, connected local layout, preview/empty-map install and conservative Groq budgets; verification below; apply after 026 |
 | Dual-scale maps, shared pins and GM co-pilot | Implemented in 028; existing HUD/themes, 330-ft grid, live centered minimap, server-filtered entities, pin ownership, staging/publish/Undo and bounded Edge AI; hosted installation/acceptance pending |
+| Syndicate GM Console Phase 1 | Implemented December 3, 2026 in 029; fixed shell, shared Live/Prep and working floor, atomic timer steps/paused Reset and System Broadcast; hosted migration/acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -98,6 +99,44 @@ consumable quantity use, and one-time potions for newly created spellcasters.
 The new potion/UI update adds 32 further cases. Its source harness passes 334
 cases with mocked boundary/view checks. Real application checks, migration 006,
 and live SQL/browser acceptance remain pending. See `Docs/POTIONS_UI_SETUP.md`.
+
+## Syndicate GM Console Phase 1 (029, December 3, 2026)
+
+The user approved the four-phase integration plan and requested Phase 1 only.
+The HTML mockup supplies interaction/layout references; its demo calculations,
+items, floor names and local state are not imported as game rules.
+
+- [x] GM-only fixed desktop shell with independent roster, record and System
+  panel scrolling; persistent top bar; narrow-screen panel switching; both themes.
+- [x] Persist per-game Live/Prep mode and working floor with GM-only RLS,
+  verified actions, stale-version rejection, private live invalidation and recovery.
+  Working-floor selection never changes adventurer floors or benefits.
+- [x] Live locks record/authoring controls while existing session Health/Mana/Favor,
+  timers, broadcasts, encounter launcher and map movement/fog remain available.
+  Prep reveals the existing authoring tools. Drafts stay mounted across mode changes.
+- [x] Reuse existing timer storage, server deadlines, HUD reads and controls.
+  Add atomic ±5m steps and Reset to the last configured duration, paused. Preserve
+  old timers exactly and require an explicit duration before enabling their Reset.
+- [x] Reuse System Broadcast with current-member delivery, including accounts
+  awaiting adventurer creation. Preserve targeted/private event and chat privacy.
+- [x] Keep existing Map, Crawler Menus, Safe Room/Loot, chat, sheet and account
+  tools accessible. Use Adventurer Number and Favor in live UI/validation messages.
+  Storage identifiers, official catalog text and historical records are preserved.
+- [x] Verify final 029 migration with 27 isolated SQL suites and an existing-data
+  028→029 upgrade clone, preserving all previous rows, versions and deadlines.
+- [x] Browser-check actual components with synthetic storage: fixed desktop
+  regions, both themes, 390px panel navigation, Live/Prep, retained drafts,
+  existing Health modal, floor isolation, timer controls, broadcasts and GM windows.
+- [ ] Apply 029 after 028 and complete real GM/player auth/Realtime acceptance.
+- [ ] Phase 2: connected roster, segmented clickable vitals and effect chips.
+- [ ] Phase 3: presets, dispatcher, reviewed staging queue and embedded comms/log.
+- [ ] Phase 4: integrated Map, Combat, Loot Forge and Views/Sponsors workspaces.
+
+Application verification: `npm run check` passed 1,384 tests (four opt-in provider
+checks skipped), lint, app and Edge type checks, and production build. The final
+27-suite database run and 028→029 upgrade clone passed. No hosted data,
+environment secrets or Groq quota were used. No new dependencies were installed.
+See `Docs/GM_CONSOLE_SETUP.md` for installation, behavior and acceptance steps.
 
 ## Dual-scale Map & Minimap / GM co-pilot (028, November 29, 2026)
 

@@ -86,7 +86,7 @@ export async function loadCampaignWorkspace(userId: string, selectedCampaignId: 
       if (crawler.campaignId !== campaignId) throw new Error('Invalid campaign crawler.');
       versions[crawler.id] = requireUuid(field(item, 'version'));
       if (crawler.ruleset === 'tutorial-v1') {
-        if (!Number.isSafeInteger(item.crawler_number) || (item.crawler_number as number) < 1) throw new Error('Invalid Crawler Number.');
+        if (!Number.isSafeInteger(item.crawler_number) || (item.crawler_number as number) < 1) throw new Error('Invalid Adventurer Number.');
         tutorials[crawler.id] = { profile: restoreTutorialProfile(item.tutorial_profile), number: item.crawler_number as number };
         inventories[crawler.id] = validateInventory(item.inventory);
         const baseline = restoreBaseline(item.stat_baseline);

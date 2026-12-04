@@ -7,7 +7,7 @@ import { requireUuid } from '@/services/campaign-workspace';
 import { profileDatabaseError } from './supabase-crawler-profiles';
 
 function tutorialError(error: { code?: string; message?: string }): Error {
-  const messages = ['Recover your saved roll; rolled stats cannot be changed.', 'Roll stats on the server first.', 'Cannot cast Heal while Dying or without 2 Mana.', 'Insufficient Mana.', 'No AI Favor available.', 'Zero health must stay zero.', 'Counter exceeds supported range.'];
+  const messages = ['Recover your saved roll; rolled stats cannot be changed.', 'Roll stats on the server first.', 'Cannot cast Heal while Dying or without 2 Mana.', 'Insufficient Mana.', 'No Favor available.', 'Zero health must stay zero.', 'Counter exceeds supported range.'];
   if (error.code === '22023' && error.message && messages.includes(error.message)) return new Error(error.message);
   return campaignDatabaseError(error);
 }
