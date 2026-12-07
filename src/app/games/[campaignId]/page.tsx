@@ -30,8 +30,7 @@ export default async function GamePage({ params, searchParams }: { params: Promi
   try {
     workspace = await loadCampaignWorkspace(user.id, campaignId);
     if (getGameEntry(workspace) === 'gm') {
-      settings = await loadHostSettings(campaignId);
-      profiles = await loadCrawlerProfiles();
+      [settings, profiles] = await Promise.all([loadHostSettings(campaignId), loadCrawlerProfiles()]);
     }
   } catch (error) { storageError = error instanceof Error ? error.message : 'Could not load this game.'; }
   const entry = workspace ? getGameEntry(workspace) : 'unavailable';

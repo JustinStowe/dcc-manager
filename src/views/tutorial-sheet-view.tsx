@@ -1,3 +1,4 @@
+import { DeferredMount } from '@/components/deferred-mount';
 import type {EffectTemplate} from '@/domain/effect-templates';
 import { SheetSection } from '@/components/sheet-section';
 import { TypedDefensesView } from '@/views/typed-defenses-view';
@@ -58,18 +59,18 @@ export function TutorialSheetView({ crawler, profile, number, version, isGm, inv
           <div className={styles.favorResource}><dt className={styles.visuallyHidden}>Favor</dt><dd><FavorManager context={context} favor={profile.favor} isGm={isGm} /></dd></div><div><dt>Move</dt><dd>{selection?.move ?? 20} <small>ft</small></dd></div><div><dt>Step</dt><dd>{selection?.step ?? 10} <small>ft</small></dd></div><div><dt>Size</dt><dd>{(selection?.size ?? 4) === 4 ? 'Medium' : selection?.size === 5 ? 'Large' : 'Size'} <small>({selection?.size ?? 4})</small></dd></div>
         </dl>
         <div className={styles.defenseGrid}><div><span>Evade</span><strong>d20 + {totals.evade}</strong><small>DEX modifier + {totals.gear.evade} gear; other Buffs manual</small></div><div><span>Damage resistance</span><strong>{totals.dr} DR</strong><small>{loadout?.defenseBase ?? 0} non-gear + {totals.gear.dr} equipped gear</small></div></div>
-        <SheetSection title="Defenses & Stat Breakdown">
+        <SheetSection title="Defenses & Stat Breakdown" defer>
         <TypedDefensesView embedded context={context} defenses={metadata?.defenses??{}} baseDefenses={metadata?.baseDefenses??{}} isGm={isGm} />
         <h4>Stat and defense breakdown</h4><div className={styles.tableScroll}><table className={styles.sheetTable}><thead><tr><th>Stat</th><th>Unenhanced</th><th>Active modifiers</th><th>Gear</th><th>Enhanced</th></tr></thead><tbody>{STAT_KEYS.map((key) => <tr key={key}><td>{key}</td><td>{baseline[key].base}</td><td>{baseline[key].enhanced - baseline[key].base}</td><td>+{totals.gear[key]}</td><td>{profile.stats[key].enhanced}</td></tr>)}</tbody></table></div>
         {isGm && <p>Non-gear DR: <SheetInlineEdit context={context} field="defense" label="Non-gear DR" value={loadout?.defenseBase??0} editable min={0} max={10000}/></p>}
         </SheetSection>
-        <TrackedEffectsView context={context} effects={metadata?.trackedEffects??[]} isGm={isGm} templates={templates}/>
+        <SheetSection title={`Effects & Conditions (${metadata?.trackedEffects?.filter(e=>e.active).length??0} active)`} defer><TrackedEffectsView embedded context={context} effects={metadata?.trackedEffects??[]} isGm={isGm} templates={templates}/></SheetSection>
         <SheetSection title="Attacks"><div className={styles.tableScroll}><table className={styles.sheetTable}><caption className={styles.sheetHint}>Current learned attacks · resolve damage and rank upgrades at the table</caption><thead><tr><th>Name</th><th>Rank</th><th>Check</th><th>Base damage (ranks 0–4)</th></tr></thead><tbody>{learned?.filter((ability) => ability.kind === 'attack' || (ability.kind === 'spell' && !ability.passive)).map((ability) => <tr key={ability.id}><td>{ability.name}</td><td>{ability.rank}</td><td>{abilityCheckBonus(ability,profile,floor) === null ? '—' : `d20 + ${abilityCheckBonus(ability,profile,floor)}`}</td><td>{ability.damage || 'See rules'}</td></tr>)}</tbody></table></div></SheetSection>
-        {learned ? <AbilitiesView campaignId={crawler.campaignId} crawlerId={crawler.id} version={version} abilities={learned} profile={profile} isGm={isGm} floor={floor} hotlist={loadout?.hotlist} healthSlots={crawler.currentSegments} templates={templates} links={metadata?.links} /> : <p role="alert">Learned abilities unavailable. Apply the learned skills migration and refresh.</p>}
+        {learned ? <SheetSection title="Learned Skills & Spells" defer><AbilitiesView embedded campaignId={crawler.campaignId} crawlerId={crawler.id} version={version} abilities={learned} profile={profile} isGm={isGm} floor={floor} hotlist={loadout?.hotlist} healthSlots={crawler.currentSegments} templates={templates} links={metadata?.links} /></SheetSection> : <p role="alert">Learned abilities unavailable. Apply the learned skills migration and refresh.</p>}
                <div id="level-advancement"><SheetSection title="Level advancement"><AdvancementManager context={context} level={metadata?.level??1} floor={floor} isGm={isGm} state={metadata?.advancement} history={metadata?.advancementHistory} stats={profile.stats} saferoom={metadata?.saferoom} /></SheetSection></div>
       </div>
     </div>
-    <div className={styles.sheetFooter}>      <InventoryView campaignId={crawler.campaignId} crawlerId={crawler.id} version={version} items={inventory} isGm={isGm} mana={profile.mana} maxMana={profile.stats.intelligence.enhanced} healthSlots={crawler.currentSegments} baseline={baseline} templates={templates} links={metadata?.links} />
+    <div className={styles.sheetFooter}>      <DeferredMount label="Inventory loads as you scroll."><InventoryView campaignId={crawler.campaignId} crawlerId={crawler.id} version={version} items={inventory} isGm={isGm} mana={profile.mana} maxMana={profile.stats.intelligence.enhanced} healthSlots={crawler.currentSegments} baseline={baseline} templates={templates} links={metadata?.links} /></DeferredMount>
       {combat?.kind === 'spell' && <p className={styles.sheetHint}>Starting allowance: five Standard Mana Potions, granted once to new game crawlers. Existing stacks require GM effect identification; this is not a refill.</p>}
     </div>
   </section>;

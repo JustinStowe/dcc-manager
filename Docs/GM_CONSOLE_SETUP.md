@@ -105,3 +105,69 @@ suites. Upgrade verification uses a disposable 028 clone:
 Never run test fixtures against a real campaign. Browser verification uses actual
 components with synthetic storage; hosted auth/Realtime acceptance remains for
 the configured environment. Final local counts are recorded in PROJECT_PLAN.md.
+
+## Adventurer switching (December 7, 2026)
+
+No additional migration or dependency is required. Ordinary roster clicks update
+the highlight and `?crawler=` locally; only the selected record loads. Native
+History keeps Back/Forward and shared URLs useful without rerunning the GM page.
+Modified clicks still open the ordinary game link. Game-level roster, working
+floor, HUD, timer, broadcast, map and communication state remain mounted.
+
+`use-crawler-records` owns selection and refresh coordination. The independent
+`crawler-record-cache` stores at most eight records per mounted account/game
+console, keeps the selected record pinned, and considers reads fresh for 30
+seconds. Hover or keyboard focus prefetches after 120ms, with at most two
+speculative requests in flight. Duplicate reads share a request; abandoned reads
+are cancelled and late replies cannot replace another adventurer. Cached records
+remain visible while stale data refreshes. The cache is never written to browser
+storage and is discarded when the console/account changes.
+
+`GET /api/campaigns/[campaignId]/crawlers/[crawlerId]` authenticates the session,
+verifies the campaign's GM and preserves Supabase RLS. It reuses the existing
+workspace restorer in focused mode: campaign verification followed by concurrent
+single-crawler, crawler-history and saferoom-access reads. It does not read game
+templates, profiles, members, encounter, HUD or console settings. Responses use
+`Cache-Control: private, no-store` and a `Server-Timing: record` duration. A
+401/403 clears cached private records; a missing record clears that entry.
+
+Realtime and successful writes invalidate records. Visibility/focus/online and
+15-second checks provide recovery; fresh records avoid redundant reads. Game
+events retain the existing guarded page refresh so shared data also stays current.
+Moving focus between roster links no longer requests a whole-page refresh.
+Pending writes, open dialogs and dirty visible forms hold record updates. Finish
+or close the edit before switching; background responses arriving during an edit
+wait for a safe flush. No version-checked mutation or resource calculator changes.
+
+The name and existing Health/Mana/Favor controls render before the full reference
+sheet. Defenses, effects, learned abilities and the GM ability-award catalog mount
+on first expansion and remain mounted when collapsed. Inventory mounts near the
+viewport. Cold-read loading and errors stay inside Adventurer records, with Retry.
+
+### Switching acceptance
+
+1. In a populated GM game, open browser Network and switch between several
+   adventurers. The highlight must respond immediately. A cold selection should
+   request only its `/api/campaigns/.../crawlers/...` record; no selection-triggered
+   `?_rsc` page request. Independent realtime/poll refreshes may still occur.
+2. Enable network throttling. Only the center record pane should load; the roster,
+   timer and communications stay interactive. Click A then B quickly and confirm
+   B remains selected even when A's delayed response arrives.
+3. Return to a recently viewed record within 30 seconds: vitals appear from memory
+   without another read. Focus/hover an unviewed link, allow its prefetch to finish,
+   then select it. Confirm Back/Forward and a reloaded deep link select that record.
+4. Open learned abilities and then the GM catalog. Before opening, their controls
+   should be absent from the DOM. Verify the existing Health damage/healing,
+   Mana and Favor actions against saved crawler versions in both Live and Prep.
+5. Leave a form edited or a dialog open while another client saves. Updates should
+   wait without overwriting the draft. Finish/cancel, then confirm the fresh values
+   arrive. Verify ordinary player HUDs still receive timer/broadcast/record changes.
+6. Create the first adventurer in an empty game and confirm it becomes selected.
+   Remove an adventurer through the existing workflow, if available, and confirm
+   the console reconciles its selection on the game refresh. Check sign-out,
+   reconnect and revoked access: private cached data must not survive a denied read.
+
+Local browser timings use synthetic records and delayed HTTP reads, without
+hosted auth/Realtime. Measure production behavior with these acceptance steps and
+the endpoint's Server-Timing header; no production performance guarantee is inferred
+from the local component preview.

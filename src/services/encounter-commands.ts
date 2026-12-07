@@ -6,6 +6,7 @@ import { requireUuid, type CampaignWorkspace } from './campaign-workspace';
 export type EncounterOperation = 'start' | 'add-crawler' | 'add-monster' | 'assign-creature' | 'monster-health' | 'initiative' | 'remove' | 'next' | 'end';
 export interface EncounterWritePort {
   act(input: { campaignId: string; version: string | null; operation: EncounterOperation; participantId?: string; name?: string; initiative?: number; mode?: EncounterMode; catalogId?: string; healthSlots?: number }): Promise<void>;
+  addCrawlers(input: { campaignId: string; version: string; participantIds: string[] }): Promise<void>;
 }
 
 function required(form: FormData, name: string): string {
@@ -31,12 +32,21 @@ export async function executeEncounterCommand(workspace: CampaignWorkspace, form
   if (version !== encounter.version) throw new Error('Encounter changed. Refresh the game before trying again.');
   const base = { campaignId: campaign.id, version };
   if (operation === 'add-crawler') {
-    const participantId = requireUuid(required(form, 'participantId'));
-    const crawler = campaign.crawlers.find((entry) => entry.crawler.id === participantId);
-    if (!crawler || crawler.crawler.ruleset !== 'tutorial-v1') throw new RangeError('Choose an official crawler in this game.');
-    if (encounter.participants.some((p) => p.id === participantId)) throw new RangeError('Crawler is already in this encounter.');
-    await port.act({ ...base, operation, participantId });
-    return 'Crawler added to encounter.';
+    const values = form.getAll('participantId');
+    if (values.length === 0) throw new RangeError('Choose at least one crawler.');
+    const participantIds = values.map((value) => {
+      if (typeof value !== 'string') throw new RangeError('Choose an official crawler in this game.');
+      return requireUuid(value);
+    });
+    if (new Set(participantIds).size !== participantIds.length) throw new RangeError('Choose each crawler only once.');
+    if (encounter.participants.length + participantIds.length > 50) throw new RangeError('Encounter can have at most 50 participants.');
+    for (const participantId of participantIds) {
+      const crawler = campaign.crawlers.find((entry) => entry.crawler.id === participantId);
+      if (!crawler || crawler.crawler.ruleset !== 'tutorial-v1') throw new RangeError('Choose an official crawler in this game.');
+      if (encounter.participants.some((p) => p.id === participantId)) throw new RangeError('Crawler is already in this encounter.');
+    }
+    await port.addCrawlers({ ...base, participantIds });
+    return participantIds.length === 1 ? 'Crawler added to encounter.' : 'Crawlers added to encounter.';
   }
   if (operation === 'add-monster') {
     if (encounter.mode !== 'mob') throw new RangeError('PvP encounters contain crawlers only.');

@@ -16,6 +16,10 @@
 .sessionButtons { display: flex; flex-wrap: wrap; gap: .4rem; }
 .timerValue > span { display: none; }
 .mobileNav { display: none; }
+.recordSkeleton { padding: 1rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--surface); }
+.recordSkeleton > span { display: block; height: 1rem; max-width: 32rem; margin-top: .8rem; border-radius: .3rem; background: var(--surface-selected); }
+.recordSkeleton > span:nth-last-child(2) { max-width: 24rem; }
+.recordSkeleton > span:last-child { max-width: 18rem; }
 @media(max-width:900px) {
   .shell { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto minmax(0,1fr) auto; grid-template-areas: 'top' 'nav' 'center' 'status'; }
   .mobileNav { grid-area: nav; display: flex; gap: .4rem; padding: .4rem .6rem; background: var(--surface); border-bottom: 1px solid var(--border); }

@@ -1,3 +1,4 @@
+import { DeferredDetails } from '@/components/deferred-details';
 import type {EffectTemplate,EffectLinks} from '@/domain/effect-templates';
 import {LinkedEffectView} from './linked-effect-view';
 import {AbilityDefinitionFields} from '@/components/ability-definition-fields';
@@ -11,12 +12,12 @@ import { type TutorialProfile } from '@/domain/tutorial';
 import type { Hotlist } from '@/domain/loadout';
 import styles from '@/styles/campaign.module.css';
 
-export function AbilitiesView({ campaignId, crawlerId, version, abilities, profile, isGm, hotlist, healthSlots, floor=1, templates, links }: {
+export function AbilitiesView({ campaignId, crawlerId, version, abilities, profile, isGm, hotlist, healthSlots, floor=1, templates, links, embedded=false }: {
+  embedded?:boolean;
   campaignId: string; crawlerId: string; version: string; abilities: readonly LearnedAbility[]; profile: TutorialProfile;
   isGm: boolean; hotlist?: Hotlist; healthSlots: number; floor?: number; templates?:readonly EffectTemplate[];links?:EffectLinks;
 }) {
   const hidden = <><input type="hidden" name="crawlerId" value={crawlerId} /><input type="hidden" name="version" value={version} /></>;
-  const catalog = ABILITY_CATALOG.filter((entry) => entry.id !== 'heal' && !abilities.some((ability) => ability.name.toLowerCase() === entry.name.toLowerCase()));
   const rows=abilities.map((ability)=>{
     const bonus=abilityCheckBonus(ability,profile,floor);
     const management=<>
@@ -49,13 +50,21 @@ export function AbilitiesView({ campaignId, crawlerId, version, abilities, profi
     </>;
     return {id:ability.id,name:ability.name,kind:`${ability.passive?'Passive ':''}${ability.kind}`,rank:`${ability.rank} / ${ability.maxRank}${ability.rank>15&&floor<6?' (effective 15)':''}`,check:bonus===null?'—':`d20 ${bonus>=0?'+':'−'} ${Math.abs(bonus)} (${ability.stat})`,mana:ability.manaCost===null?'—':String(ability.manaCost),advancement:ability.marked?'✓ Marked':canMarkAbility(ability)?ability.advancement==='special'?'Special condition':'Unmarked':'Not eligible',searchText:`${ability.description} ${ability.reference}`,management};
   });
-  return <SheetSection title="Learned Skills & Spells">
+  const content=<>
     <p className={styles.sheetHint}>Mark attempted Checks whether they succeed or fail. Marks do not change rank. The GM resolves marked ranks 1–4 every two hours and ranks 5–14 at floor end. Ordinary advancement stops at rank 15; benefits above 15 remain inactive until Floor 6.</p>
     <p className={styles.sheetHint}>Passive abilities usually receive no marks. Confirm special conditions; mark only one hand-to-hand Skill or Damage Effect per attack. Resolve damage, targets, cooldowns, and special effects at the table.</p>
     <AbilityTable rows={rows} />
-    {isGm && <details className={styles.gmControls}><summary>GM: add a learned ability</summary><div className={styles.controlGrid}>
+    {isGm && <DeferredDetails className={styles.gmControls} summary={<summary>GM: add a learned ability</summary>}><GmAbilityAward campaignId={campaignId} crawlerId={crawlerId} version={version} abilities={abilities}/></DeferredDetails>}
+  </>;
+  return embedded?content:<SheetSection title="Learned Skills & Spells">{content}</SheetSection>;
+}
+
+function GmAbilityAward({campaignId,crawlerId,version,abilities}:{campaignId:string;crawlerId:string;version:string;abilities:readonly LearnedAbility[]}) {
+ const hidden=<><input type="hidden" name="crawlerId" value={crawlerId}/><input type="hidden" name="version" value={version}/></>;
+ const names=new Set(abilities.map(a=>a.name.toLowerCase()));
+ const catalog=ABILITY_CATALOG.filter(e=>e.id!=='heal'&&!names.has(e.name.toLowerCase()));
+ return <div className={styles.controlGrid}>
       <CampaignForm campaignId={campaignId} submitAction={skillAction} label="Award catalog ability">{hidden}<input type="hidden" name="operation" value="learn-catalog" /><label>Ability<select name="catalogId" required><option value="">Choose an ability</option>{catalog.map((ability) => <option value={ability.id} key={ability.id}>{ability.name} · {ability.kind}</option>)}</select></label><label>Rank<input type="number" name="rank" min={1} max={15} defaultValue={1} required /></label><p>Catalog costs are reference defaults. Review class surcharges and special conditions; edit the learned definition when needed.</p><label><input type="checkbox" name="reviewed" value="yes" required /> GM reviewed this award and rank limit.</label><button type="submit">Add catalog ability</button></CampaignForm>
       <details><summary>Custom ability</summary><CampaignForm campaignId={campaignId} submitAction={skillAction} label="Award custom ability">{hidden}<input type="hidden" name="operation" value="learn" /><AbilityDefinitionFields /><button type="submit">Add reviewed ability</button></CampaignForm></details>
-    </div></details>}
-  </SheetSection>;
+    </div>;
 }

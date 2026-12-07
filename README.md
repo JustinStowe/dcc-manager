@@ -254,7 +254,7 @@ writeup-isolation assertions now run as the owning player rather than the GM.
 ### Official encounter flow (016)
 
 Apply `supabase/migrations/202611240016_encounter_rules.sql` once after 014
-and 015. Run the updated `supabase/tests/encounter_permissions.sql` as
+and 015. After applying subsequent migrations through 030, run `supabase/tests/encounter_permissions.sql` as
 administrator in the SQL Editor; its fixtures roll back and it should print
 a final PASS. Then run `npm run check` and `npm run dev`. Existing encounter
 rosters and round numbers are preserved, but their old numeric order is
@@ -284,7 +284,9 @@ remain later combat work.
 ### Encounter popup and official creature catalog (017)
 
 Apply `supabase/migrations/202611250017_creature_catalog.sql` once after 016,
-then run `supabase/tests/encounter_permissions.sql` as administrator. Its
+then apply subsequent migrations through `supabase/migrations/202612070030_encounter_add_crawlers.sql`.
+The GM can select several crawlers and add them to an encounter together.
+Run `supabase/tests/encounter_permissions.sql` as administrator. Its
 fixtures roll back and it prints PASS. Run `npm run check` afterward. The GM
 opens the encounter tracker in a separate browser window from the game dashboard. In Mob combat,
 search the supplied official creature stat blocks when adding a monster. The

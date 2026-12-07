@@ -1,6 +1,6 @@
 # Dungeon Crawler Carl Manager — Project Plan
 
-Last updated: December 3, 2026
+Last updated: December 7, 2026
 
 ## Goal
 
@@ -72,6 +72,7 @@ part of the active milestone, rather than deferred work.
 | AI-assisted dungeon floors | Implemented in 027; GM guidance, bounded eight-room blueprint, connected local layout, preview/empty-map install and conservative Groq budgets; verification below; apply after 026 |
 | Dual-scale maps, shared pins and GM co-pilot | Implemented in 028; existing HUD/themes, 330-ft grid, live centered minimap, server-filtered entities, pin ownership, staging/publish/Undo and bounded Edge AI; hosted installation/acceptance pending |
 | Syndicate GM Console Phase 1 | Implemented December 3, 2026 in 029; fixed shell, shared Live/Prep and working floor, atomic timer steps/paused Reset and System Broadcast; hosted migration/acceptance pending |
+| GM adventurer switching performance | Implemented December 7, 2026; immediate local selection, isolated private record reads, bounded memory cache/prefetch and deferred reference sections; no migration |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -99,6 +100,53 @@ consumable quantity use, and one-time potions for newly created spellcasters.
 The new potion/UI update adds 32 further cases. Its source harness passes 334
 cases with mocked boundary/view checks. Real application checks, migration 006,
 and live SQL/browser acceptance remain pending. See `Docs/POTIONS_UI_SETUP.md`.
+
+## GM adventurer switching performance (December 7, 2026)
+
+Diagnosis was reported before edits. Roster links used blocking Next navigation
+with prefetch disabled; the active highlight came from the completed server
+response. A populated GM page made eleven Supabase queries/RPCs after auth,
+largely in sequence, including every full crawler, membership, templates,
+advancement history, saferoom access, encounter, host settings, profiles, console
+and HUD. Vitals, inventory and learned abilities already occupied the same crawler
+row, so these were not separate per-stat query waterfalls. Closed sheet sections
+still mounted their tables/forms and the GM ability catalog. Individual hosted
+query timings were not measured; these are verified code paths, not an attribution
+of the reported 3–5 seconds to one database call.
+
+- [x] Select locally and update `?crawler=` through native History without an RSC
+  navigation. Preserve normal modified-click links, deep links and Back/Forward.
+- [x] Keep game-level console/HUD/roster/server content mounted. A focused,
+  authenticated GM-only GET checks the campaign owner and uses existing RLS;
+  after that check, only the chosen crawler, its history and saferoom access are
+  read concurrently. Responses are private/no-store and include Server-Timing.
+- [x] Reuse existing restoration/validation, Health/Mana/Favor controls, writes,
+  version checks and realtime invalidation. Parallelize independent workspace
+  queries and host/profile reads; ordinary mutation/player callers stay compatible.
+- [x] Add an account/game-scoped eight-record memory LRU with 30-second freshness,
+  bounded hover/focus prefetch, deduplicated requests, abort/late-response guards,
+  retry and stale-while-refresh display. No new dependency or persistent storage.
+- [x] Keep skeleton/errors inside the record pane. Mount the reference sheet after
+  vitals, inventory near the viewport, and heavy closed sections/catalog on first
+  expansion. Protect pending edits/dialogs from switching and background responses.
+  Reconcile selection when a real game refresh adds/removes roster entries.
+- [x] Exercise cache invalidation, eviction, races, access revocation, request
+  bounds, focused-query scoping/concurrency and endpoint authorization in tests.
+- [x] Browser-check actual components with 14 synthetic adventurers and a 1,000ms
+  HTTP delay: isolated loading, cached return, focus-prefetch, rapid clicks,
+  Back/Forward, existing Health dialog, deferred catalog and retained dirty drafts.
+  Four instrumented selection DOM commits were 24.7–31.2ms; cached/prefetched
+  vitals were present in that commit. These local development observations are
+  not a hosted network/paint benchmark. Background-tab frame timers are throttled.
+- [ ] Complete authenticated GM/player acceptance against hosted Supabase,
+  including another client's save, reconnect, and permission/session revocation.
+
+No database migration, hosted writes, environment changes or Groq calls are
+needed. Unrelated encounter/migration 030 and README edits are preserved.
+`npm run check` passed 1,408 tests (four opt-in provider checks skipped), lint,
+app/Edge type checks and the production build. `git diff --check` passed. See
+`Docs/GM_CONSOLE_SETUP.md` for the cache contract and acceptance steps. The four
+GM Console phases remain scoped as previously planned.
 
 ## Syndicate GM Console Phase 1 (029, December 3, 2026)
 

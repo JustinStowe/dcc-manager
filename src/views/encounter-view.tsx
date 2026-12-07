@@ -80,8 +80,8 @@ export function EncounterView({ campaign, encounter }: { campaign: Campaign; enc
       <details className={styles.encounterAddDetails}><summary>Add participant</summary><div className={styles.encounterAdd}>
         {available.length > 0 && encounter.participants.length < 50 && <CampaignForm campaignId={campaign.id} label="Add crawler to encounter" submitAction={encounterAction}>
           <input type="hidden" name="operation" value="add-crawler" /><input type="hidden" name="version" value={encounter.version} />
-          <label>Crawler <select name="participantId" required>{available.map(({ crawler }) => <option key={crawler.id} value={crawler.id}>{crawler.name}</option>)}</select></label>
-          <button type="submit">Add crawler</button>
+          <div className={styles.saferoomList}>{available.map(({ crawler }) => <label key={crawler.id}><input type="checkbox" name="participantId" value={crawler.id} /> {crawler.name}</label>)}</div>
+          <button type="submit">Add crawler(s)</button>
         </CampaignForm>}
         {encounter.mode === 'mob' && encounter.participants.length < 50 && <CampaignForm campaignId={campaign.id} label="Add monster to encounter" submitAction={encounterAction}>
           <input type="hidden" name="operation" value="add-monster" /><input type="hidden" name="version" value={encounter.version} />

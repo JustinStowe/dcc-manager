@@ -1,4 +1,4 @@
--- Run as administrator after migration 017. All fixture changes roll back.
+-- Run as administrator after migration 030. All fixture changes roll back.
 begin;
 create function pg_temp.encounter_assert(ok boolean, message text) returns void language plpgsql as $$
 begin if ok is distinct from true then raise exception '%', message; end if; end $$;
@@ -43,6 +43,8 @@ select set_config('dcc_test.encounter_second',
   (select id::text from public.dcc_crawlers where campaign_id=current_setting('dcc_test.encounter_game')::uuid and owner_user_id='f3333333-3333-4333-8333-333333333333'),true);
 select set_config('request.jwt.claim.sub','f2222222-2222-4222-8222-222222222222',true);
 select pg_temp.encounter_error('select pg_temp.encounter_act(''start'')','42501');
+select pg_temp.encounter_error(format('select public.dcc_encounter_add_crawlers(%L,null,array[%L::uuid])',
+  current_setting('dcc_test.encounter_game'),current_setting('dcc_test.encounter_crawler')),'42501');
 select pg_temp.encounter_assert(not exists(select 1 from public.dcc_encounters where campaign_id=current_setting('dcc_test.encounter_game')::uuid),'Player read GM encounter.');
 select pg_temp.encounter_error('insert into public.dcc_encounters(campaign_id) values (current_setting(''dcc_test.encounter_game'')::uuid)','42501');
 select set_config('request.jwt.claim.sub','f1111111-1111-4111-8111-111111111111',true);
@@ -96,8 +98,18 @@ select pg_temp.encounter_assert((select not active from public.dcc_encounters wh
 select pg_temp.encounter_act('start',null,null,null,'pvp');
 select pg_temp.encounter_assert((select active and mode='pvp' and phase is null and round=1 and participants='[]'::jsonb from public.dcc_encounters where campaign_id=current_setting('dcc_test.encounter_game')::uuid),'PvP encounter did not reset.');
 select pg_temp.encounter_error('select pg_temp.encounter_act(''add-monster'',null,''Goblin'')','22023');
-select pg_temp.encounter_act('add-crawler',current_setting('dcc_test.encounter_crawler')::uuid);
-select pg_temp.encounter_act('add-crawler',current_setting('dcc_test.encounter_second')::uuid);
+select pg_temp.encounter_error(format('select public.dcc_encounter_add_crawlers(%L,%L,array[%L::uuid,%L::uuid])',
+  current_setting('dcc_test.encounter_game'),(select version from public.dcc_encounters where campaign_id=current_setting('dcc_test.encounter_game')::uuid),
+  current_setting('dcc_test.encounter_crawler'),'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),'22023');
+select pg_temp.encounter_assert((select participants='[]'::jsonb from public.dcc_encounters where campaign_id=current_setting('dcc_test.encounter_game')::uuid),'Failed batch left a crawler in the encounter.');
+select pg_temp.encounter_error(format('select public.dcc_encounter_add_crawlers(%L,%L,array[%L::uuid])',
+  current_setting('dcc_test.encounter_game'),'00000000-0000-4000-8000-000000000000',current_setting('dcc_test.encounter_crawler')),'40001');
+select pg_temp.encounter_error(format('select public.dcc_encounter_add_crawlers(%L,null,array[]::uuid[])',
+  current_setting('dcc_test.encounter_game')),'22023');
+select public.dcc_encounter_add_crawlers(current_setting('dcc_test.encounter_game')::uuid,
+  (select version from public.dcc_encounters where campaign_id=current_setting('dcc_test.encounter_game')::uuid),
+  array[current_setting('dcc_test.encounter_crawler')::uuid,current_setting('dcc_test.encounter_second')::uuid]);
+select pg_temp.encounter_assert((select jsonb_array_length(participants)=2 from public.dcc_encounters where campaign_id=current_setting('dcc_test.encounter_game')::uuid),'Batch did not add both crawlers.');
 select pg_temp.encounter_error('select pg_temp.encounter_act(''next'')','22023');
 select pg_temp.encounter_act('initiative',current_setting('dcc_test.encounter_crawler')::uuid,null,17);
 select pg_temp.encounter_act('initiative',current_setting('dcc_test.encounter_second')::uuid,null,17);

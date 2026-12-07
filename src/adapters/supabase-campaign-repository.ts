@@ -1,3 +1,4 @@
+import { CrawlerRecordAccessError } from '@/services/crawler-records';
 import { cookies } from 'next/headers';
 import { restoreCrawler, getCampaignRole, type Campaign } from '@/domain';
 import type { CampaignWorkspace, CampaignWritePort } from '@/services/campaign-workspace';
@@ -50,7 +51,7 @@ export function campaignDatabaseError(error: { code?: string }): Error {
   return new Error(`Could not access shared campaign storage. Check the database setup and try again. Support code: ${code}.`);
 }
 
-export async function loadCampaignWorkspace(userId: string, selectedCampaignId: string): Promise<CampaignWorkspace> {
+export async function loadCampaignWorkspace(userId: string, selectedCampaignId: string, focus?: { crawlerId: string }): Promise<CampaignWorkspace> {
   const client = createClient(await cookies());
   // RLS restricts the campaign, membership rows, and crawler rows before they
   // reach this application. No privileged service-role client is used.
@@ -61,9 +62,20 @@ export async function loadCampaignWorkspace(userId: string, selectedCampaignId: 
   const row = record(data);
   const campaignId = requireUuid(field(row, 'id'));
   if (campaignId !== selectedId) throw new Error('Invalid selected campaign.');
-  const [membersResult, crawlersResult] = await Promise.all([
-    client.from('dcc_campaign_members').select('user_id').eq('campaign_id', campaignId),
-    client.from('dcc_crawlers').select('id,campaign_id,owner_user_id,name,base_segments,constitution,current_segments,version,ruleset,tutorial_profile,crawler_number,inventory,stat_baseline,defense_base,hotlist,learned_skills,crawler_level,dungeon_floor,stat_effects,typed_defenses,base_typed_defenses,tracked_effects,effect_links,advancement,third_floor,progression,selection_menus').eq('campaign_id', campaignId).order('name'),
+  const gm = requireUuid(field(row, 'gm_user_id')) === userId;
+  if (focus && !gm) throw new CrawlerRecordAccessError(403);
+  const focusedId = focus ? requireUuid(focus.crawlerId) : null;
+  let crawlerQuery = client.from('dcc_crawlers').select('id,campaign_id,owner_user_id,name,base_segments,constitution,current_segments,version,ruleset,tutorial_profile,crawler_number,inventory,stat_baseline,defense_base,hotlist,learned_skills,crawler_level,dungeon_floor,stat_effects,typed_defenses,base_typed_defenses,tracked_effects,effect_links,advancement,third_floor,progression,selection_menus').eq('campaign_id', campaignId);
+  let historyQuery = client.from('dcc_advancement_history').select('id,crawler_id,operation,summary,reason,created_at').eq('campaign_id',campaignId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1000);
+  if (focusedId) { crawlerQuery = crawlerQuery.eq('id',focusedId); historyQuery = historyQuery.eq('crawler_id',focusedId); }
+  const crawlerRequest = Promise.resolve(crawlerQuery.order('name'));
+  const accessRequest = focusedId ? client.from('dcc_safe_room_access').select('crawler_id,floor,allowed').eq('crawler_id',focusedId) : crawlerRequest.then(result => { const ids=(result.data??[]).map((r:{id:string})=>r.id); return ids.length ? client.from('dcc_safe_room_access').select('crawler_id,floor,allowed').in('crawler_id',ids) : {data:[],error:null,success:true as const,count:null,status:200,statusText:'OK'}; });
+  const [membersResult, crawlersResult, templateResult, historyResult, accessResult, encounterResult] = await Promise.all([
+    focus ? Promise.resolve({data:[],error:null}) : client.from('dcc_campaign_members').select('user_id').eq('campaign_id', campaignId),
+    crawlerRequest,
+    focus ? Promise.resolve({data:[],error:null}) : client.from('dcc_effect_templates').select('id,campaign_id,version,repeat_policy,definition').eq('campaign_id',campaignId),
+    historyQuery, accessRequest,
+    gm && !focus ? client.from('dcc_encounters').select('id,campaign_id,version,active,mode,phase,round,current_participant_id,participants').eq('campaign_id', campaignId).maybeSingle() : Promise.resolve({data:null,error:null}),
   ]);
   if (membersResult.error) throw campaignDatabaseError(membersResult.error);
   if (crawlersResult.error) throw campaignDatabaseError(crawlersResult.error);
@@ -112,10 +124,8 @@ export async function loadCampaignWorkspace(userId: string, selectedCampaignId: 
   if (role === null || (role === 'player' && campaign.crawlers.some((entry) => entry.ownerUserId !== userId))) {
     throw new Error('Campaign access could not be verified.');
   }
-  const templateResult=await client.from('dcc_effect_templates').select('id,campaign_id,version,repeat_policy,definition').eq('campaign_id',campaignId);
   if(templateResult.error)throw campaignDatabaseError(templateResult.error);
   const templates=(templateResult.data??[]).map((value:unknown)=>{const t=record(value);return restoreTemplate({id:t.id,campaignId:t.campaign_id,version:t.version,repeatPolicy:t.repeat_policy,definition:t.definition});});
-  const historyResult = await client.from('dcc_advancement_history').select('id,crawler_id,operation,summary,reason,created_at').eq('campaign_id',campaignId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1000);
   if (historyResult.error) throw campaignDatabaseError(historyResult.error);
   const history: Record<string, AdvancementEvent[]> = {};
   for (const value of historyResult.data ?? []) {
@@ -125,7 +135,6 @@ export async function loadCampaignWorkspace(userId: string, selectedCampaignId: 
   }
   for (const id of Object.keys(sheets)) sheets[id] = { ...sheets[id], advancementHistory: history[id] ?? [] };
   if (Object.keys(sheets).length) {
-    const accessResult = await client.from('dcc_safe_room_access').select('crawler_id,floor,allowed').in('crawler_id', Object.keys(sheets));
     // Before migration 023 the table does not exist; every saferoom is then closed.
     if (accessResult.error && !['42P01', 'PGRST205'].includes(accessResult.error.code ?? '')) throw campaignDatabaseError(accessResult.error);
     for (const value of accessResult.data ?? []) {
@@ -135,7 +144,7 @@ export async function loadCampaignWorkspace(userId: string, selectedCampaignId: 
   }
   let encounter = null;
   if (role === 'gm') {
-    const result = await client.from('dcc_encounters').select('id,campaign_id,version,active,mode,phase,round,current_participant_id,participants').eq('campaign_id', campaignId).maybeSingle();
+    const result = encounterResult;
     if (result.error) throw campaignDatabaseError(result.error);
     encounter = result.data ? restoreEncounter(result.data) : null;
     if (encounter && encounter.campaignId !== campaignId) throw new Error('Invalid campaign encounter.');

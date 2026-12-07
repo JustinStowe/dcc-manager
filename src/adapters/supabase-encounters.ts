@@ -6,6 +6,14 @@ import type { EncounterWritePort } from '@/services/encounter-commands';
 export async function createEncounterPort(): Promise<EncounterWritePort> {
   const client = createClient(await cookies());
   return {
+    async addCrawlers(input) {
+      const { error } = await client.rpc('dcc_encounter_add_crawlers', {
+        p_campaign_id: input.campaignId,
+        p_expected_version: input.version,
+        p_participant_ids: input.participantIds,
+      });
+      if (error) throw campaignDatabaseError(error);
+    },
     async act(input) {
       const { error } = await client.rpc('dcc_encounter_action', {
         p_campaign_id: input.campaignId,

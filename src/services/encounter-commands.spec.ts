@@ -7,6 +7,7 @@ const GM = '11111111-1111-4111-8111-111111111111';
 const PLAYER = '22222222-2222-4222-8222-222222222222';
 const GAME = '33333333-3333-4333-8333-333333333333';
 const CRAWLER = '44444444-4444-4444-8444-444444444444';
+const SECOND = '66666666-6666-4666-8666-666666666666';
 const VERSION = '55555555-5555-4555-8555-555555555555';
 const encounter: Encounter = { id: GAME, campaignId: GAME, version: VERSION, active: true, mode: 'mob', phase: 'mob-declaration', round: 1, currentParticipantId: null, participants: [] };
 const campaign: NonNullable<CampaignWorkspace['campaign']> = {
@@ -19,7 +20,7 @@ function form(operation: string, fields: Record<string, string> = {}): FormData 
   for (const [key, value] of Object.entries(fields)) f.set(key, value);
   return f;
 }
-function port() { return { act: vi.fn(async () => {}) } satisfies EncounterWritePort; }
+function port() { return { act: vi.fn(async () => {}), addCrawlers: vi.fn(async () => {}) } satisfies EncounterWritePort; }
 
 describe('encounter commands', () => {
   it('requires the GM, an active encounter and its current version', async () => {
@@ -39,9 +40,32 @@ describe('encounter commands', () => {
     const p = port();
     await executeEncounterCommand(workspace(), form('add-crawler', { participantId: CRAWLER }), p);
     await executeEncounterCommand(workspace(), form('add-monster', { catalogId: 'core-269-1' }), p);
-    expect(p.act).toHaveBeenNthCalledWith(1, { campaignId: GAME, version: VERSION, operation: 'add-crawler', participantId: CRAWLER });
-    expect(p.act).toHaveBeenNthCalledWith(2, { campaignId: GAME, version: VERSION, operation: 'add-monster', catalogId: 'core-269-1' });
+    expect(p.addCrawlers).toHaveBeenCalledWith({ campaignId: GAME, version: VERSION, participantIds: [CRAWLER] });
+    expect(p.act).toHaveBeenCalledWith({ campaignId: GAME, version: VERSION, operation: 'add-monster', catalogId: 'core-269-1' });
     await expect(executeEncounterCommand(workspace(), form('initiative', { participantId: CRAWLER, initiative: '12' }), p)).rejects.toThrow('does not use initiative');
+  });
+  it('adds multiple selected crawlers in one write', async () => {
+    const p = port();
+    const current: CampaignWorkspace = { ...workspace(), campaign: { ...campaign, crawlers: [...campaign.crawlers, { ...campaign.crawlers[0], crawler: { ...campaign.crawlers[0].crawler, id: SECOND, name: 'Donut' } }] } };
+    const f = form('add-crawler', { participantId: CRAWLER });
+    f.append('participantId', SECOND);
+    await expect(executeEncounterCommand(current, f, p)).resolves.toBe('Crawlers added to encounter.');
+    expect(p.addCrawlers).toHaveBeenCalledOnce();
+    expect(p.addCrawlers).toHaveBeenCalledWith({ campaignId: GAME, version: VERSION, participantIds: [CRAWLER, SECOND] });
+  });
+  it('rejects empty, duplicate, unavailable, and over-capacity selections without writing', async () => {
+    const p = port();
+    await expect(executeEncounterCommand(workspace(), form('add-crawler'), p)).rejects.toThrow('at least one');
+    const duplicate = form('add-crawler', { participantId: CRAWLER });
+    duplicate.append('participantId', CRAWLER);
+    await expect(executeEncounterCommand(workspace(), duplicate, p)).rejects.toThrow('only once');
+    const invalid = form('add-crawler', { participantId: CRAWLER });
+    invalid.append('participantId', SECOND);
+    await expect(executeEncounterCommand(workspace(), invalid, p)).rejects.toThrow('official crawler');
+    const participant = { id: CRAWLER, kind: 'crawler' as const, name: 'Carl', initiative: null, catalogId: null, maxHealthSlots: null, currentHealthSlots: null };
+    await expect(executeEncounterCommand(workspace(GM, { ...encounter, participants: [participant] }), form('add-crawler', { participantId: CRAWLER }), p)).rejects.toThrow('already');
+    await expect(executeEncounterCommand(workspace(GM, { ...encounter, participants: Array(50).fill(participant) }), form('add-crawler', { participantId: CRAWLER }), p)).rejects.toThrow('50 participants');
+    expect(p.addCrawlers).not.toHaveBeenCalled();
   });
   it('restricts PvP to crawlers and validates the recorded total', async () => {
     const p = port();
