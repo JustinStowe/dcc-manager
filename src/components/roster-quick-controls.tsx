@@ -11,7 +11,7 @@ export type RosterControl='health'|'favor'|'effects';
 export function useRosterQuickControls(acquire:(id:string,version?:string)=>Promise<CrawlerRecord>){
   const [target,setTarget]=useState<{kind:RosterControl;record:CrawlerRecord}|null>(null),[loading,setLoading]=useState<string|null>(null),[error,setError]=useState<string|null>(null);
   const serial=useRef(0);
-  useEffect(()=>()=>{serial.current++;},[]);
+  useEffect(()=>{function revoked(){serial.current++;setTarget(null);setLoading(null);setError('GM access is no longer available.');}document.addEventListener('dcc:record-access-denied',revoked);return()=>{serial.current++;document.removeEventListener('dcc:record-access-denied',revoked);};},[]);
   const close=useCallback(()=>{serial.current++;setTarget(null);setLoading(null);},[]);
   const open=useCallback(async(entry:GmRosterEntry,kind:RosterControl)=>{
     const request=++serial.current;setError(null);setLoading(entry.name);

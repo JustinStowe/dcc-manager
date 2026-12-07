@@ -73,6 +73,7 @@ part of the active milestone, rather than deferred work.
 | Dual-scale maps, shared pins and GM co-pilot | Implemented in 028; existing HUD/themes, 330-ft grid, live centered minimap, server-filtered entities, pin ownership, staging/publish/Undo and bounded Edge AI; hosted installation/acceptance pending |
 | Syndicate GM Console Phase 1 | Implemented December 3, 2026 in 029; fixed shell, shared Live/Prep and working floor, atomic timer steps/paused Reset and System Broadcast; hosted migration/acceptance pending |
 | GM adventurer switching performance | Implemented December 7, 2026; immediate local selection, isolated private record reads, bounded memory cache/prefetch and deferred reference sections; no migration |
+| Syndicate GM Console Phase 2 | Implemented December 7, 2026 in 031; verified connection heartbeats, clickable segmented HP, existing Mana/Favor controls, effect chips, compact live roster and scoped vital writes; hosted migration/acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -100,6 +101,61 @@ consumable quantity use, and one-time potions for newly created spellcasters.
 The new potion/UI update adds 32 further cases. Its source harness passes 334
 cases with mocked boundary/view checks. Real application checks, migration 006,
 and live SQL/browser acceptance remain pending. See `Docs/POTIONS_UI_SETUP.md`.
+
+## Syndicate GM Console Phase 2 (031, December 7, 2026)
+
+The user accepted the adventurer-switching performance work and requested the
+live roster and quick controls. Implementation keeps the existing record cache,
+native History navigation, fixed shell, player HUD and version-checked rules.
+
+- [x] Separate each card's selection link from its quick controls. Show Adventurer
+  Number, ten-segment HP, Mana/current maximum, Favor and active effect chips.
+  No separate Constitution entry or duplicate resource calculator is added.
+- [x] Open the existing Health Damage/Healing and Favor modals for any adventurer
+  without changing selection. Reuse double-click/Enter/blur/Escape Mana editing.
+  Load one target record through the existing cache and freeze its opening
+  version so incoming updates cannot overwrite an edit. Effects open the existing
+  read-only summary on demand; full effect authoring remains in the record.
+- [x] Add a compact GM-only snapshot, structurally shared/memoized cards and
+  scoped record invalidation. Vital writes reuse `executeSheetCommand` and the
+  existing database write port through an authenticated GM endpoint. They do not
+  run a game-wide Server Action/revalidation. Other authoring/player paths retain
+  their existing actions and refresh behavior.
+- [x] Add private `roster` invalidations for GM vital/effect updates. Preserve
+  normal owner updates, structural/game invalidations and recovery polling.
+  Invalidate only changed record versions; retain other cached adventurers.
+- [x] Show Online / Reconnecting / Offline / Not connected yet from authenticated
+  server-owned heartbeats. Store only one last-seen timestamp per game/account;
+  accept no supplied identity. Send every 25 seconds, throttle duplicate tabs to
+  15 seconds, become stale at 45 seconds and offline at 90 seconds. Browser sleep
+  or connectivity loss may take up to that timeout to appear. Existing data is
+  never backfilled with an invented online status.
+- [x] Protect the roster/presence table and snapshot using RLS and verified GM
+  checks. Players can heartbeat only their current memberships, cannot read the
+  GM feed/presence rows, and receive no GM effect/record data through Realtime.
+- [x] Keep selection feedback urgent with an optimistic roster highlight and
+  transition the record render. Retain edit/dialog guards, modified links and
+  Back/Forward. Local instrumented DOM commits were 3.6–6.2ms with 14 synthetic
+  adventurers and 800ms record reads; these are not hosted paint benchmarks.
+- [x] Browser-check desktop and 390px panel controls, Live/Prep availability,
+  existing Health tabs, healing, Mana save, Favor use, effect details and themes.
+  Synthetic transport was used; hosted auth/Realtime is a separate acceptance step.
+- [x] Verify migration 031 and all 27 previous SQL regression suites (28 total).
+  Upgrade a disposable existing-data 029 clone through 030/031 and verify all 29
+  previous public tables retain identical row counts and data fingerprints.
+  Verify vital invalidations go only to the GM's private roster listener while
+  owners and structural changes retain existing game updates.
+- [ ] Apply 031 after 030 in the configured Supabase project, restart the app,
+  and complete authenticated GM/player/multiple-tab acceptance.
+
+`npm run check` passed 1,428 tests (four opt-in provider checks skipped), lint,
+app/Edge type checks and the production build. `git diff --check` passed.
+All 28 isolated SQL suites and the existing-data upgrade verification passed.
+No existing
+crawler, advancement, inventory, selection, map, timer or encounter data is
+rewritten. Unrelated changes, including the concurrent `.gitignore` edits, are
+preserved. Phase 3 remains presets, dispatcher, reviewed staging and comms/log.
+See `Docs/GM_CONSOLE_SETUP.md` for installation and the acceptance checklist.
 
 ## GM adventurer switching performance (December 7, 2026)
 
@@ -138,8 +194,8 @@ of the reported 3–5 seconds to one database call.
   Four instrumented selection DOM commits were 24.7–31.2ms; cached/prefetched
   vitals were present in that commit. These local development observations are
   not a hosted network/paint benchmark. Background-tab frame timers are throttled.
-- [ ] Complete authenticated GM/player acceptance against hosted Supabase,
-  including another client's save, reconnect, and permission/session revocation.
+- [x] User confirmed that everything checks out and approved moving on to
+  Phase 2. The detailed authenticated multi-client checklist remains available.
 
 No database migration, hosted writes, environment changes or Groq calls are
 needed. Unrelated encounter/migration 030 and README edits are preserved.
@@ -176,7 +232,8 @@ items, floor names and local state are not imported as game rules.
   regions, both themes, 390px panel navigation, Live/Prep, retained drafts,
   existing Health modal, floor isolation, timer controls, broadcasts and GM windows.
 - [ ] Apply 029 after 028 and complete real GM/player auth/Realtime acceptance.
-- [ ] Phase 2: connected roster, segmented clickable vitals and effect chips.
+- [x] Phase 2: live roster, segmented clickable vitals and effect chips implemented
+  in 031; local verification and hosted acceptance tracked above.
 - [ ] Phase 3: presets, dispatcher, reviewed staging queue and embedded comms/log.
 - [ ] Phase 4: integrated Map, Combat, Loot Forge and Views/Sponsors workspaces.
 

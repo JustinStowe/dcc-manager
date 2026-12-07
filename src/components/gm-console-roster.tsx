@@ -1,20 +1,21 @@
 'use client';
-import { memo,useCallback,type MouseEvent,type FocusEvent,type PointerEvent } from 'react';
+import { memo,startTransition,useCallback,useOptimistic,type MouseEvent,type FocusEvent,type PointerEvent } from 'react';
 import Link from 'next/link';
 import { rosterConnection,type ConnectionStatus,type GmRosterEntry } from '@/services/gm-roster';
 import type { RosterControl } from './roster-quick-controls';
 import { SheetInlineEdit } from './sheet-inline-edit';
 import styles from '@/styles/gm-console.module.css';
 export type { GmRosterEntry } from '@/services/gm-roster';
-interface RosterHandlers {choose?(id:string):void;prefetch?(id:string):void;cancelPrefetch?():void;onControl?(entry:GmRosterEntry,kind:RosterControl):void}
+interface RosterHandlers {choose?(id:string):boolean|void;prefetch?(id:string):void;cancelPrefetch?():void;onControl?(entry:GmRosterEntry,kind:RosterControl):void}
 interface RosterProps extends RosterHandlers {campaignId:string;entries:readonly GmRosterEntry[];selectedId?:string;now?:number;error?:string|null;refresh?():void}
 const CONNECTION_LABELS:Record<ConnectionStatus,string>={online:'Online',reconnecting:'Reconnecting',offline:'Offline',unknown:'Not connected yet'};
 export function GmConsoleRoster({campaignId,entries,selectedId,choose,prefetch,cancelPrefetch,onControl,now=0,error,refresh}:RosterProps){
-  const select=useCallback((event:MouseEvent<HTMLAnchorElement>)=>{if(!choose||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();choose(event.currentTarget.dataset.crawlerId!);},[choose]);
+  const [optimisticId,selectOptimistically]=useOptimistic(selectedId);
+  const select=useCallback((event:MouseEvent<HTMLAnchorElement>)=>{if(!choose||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();const id=event.currentTarget.dataset.crawlerId!;startTransition(()=>{if(choose(id)!==false)selectOptimistically(id);});},[choose,selectOptimistically]);
   const warm=useCallback((event:FocusEvent<HTMLAnchorElement>|PointerEvent<HTMLAnchorElement>)=>{prefetch?.(event.currentTarget.dataset.crawlerId!);},[prefetch]);
   return <aside className={styles.roster} aria-label="GM party roster"><header><h2>Party roster</h2><span>{entries.length} adventurers</span></header>
     {error&&<p role="status" className={styles.problem}>{error} <button type="button" onClick={refresh}>Retry roster</button></p>}
-    <nav aria-label="Select an adventurer">{entries.map(entry=><RosterCard key={entry.id} campaignId={campaignId} entry={entry} selected={selectedId===entry.id} status={rosterConnection(entry.lastSeen,now)} select={select} warm={warm} cancelPrefetch={cancelPrefetch} onControl={onControl}/>)}</nav>
+    <nav aria-label="Select an adventurer">{entries.map(entry=><RosterCard key={entry.id} campaignId={campaignId} entry={entry} selected={optimisticId===entry.id} status={rosterConnection(entry.lastSeen,now)} select={select} warm={warm} cancelPrefetch={cancelPrefetch} onControl={onControl}/>)}</nav>
     {!entries.length&&<p>No adventurers yet. Open Prep for game setup.</p>}
     <p className={styles.hint}>Select a name to open its record. Click HP or Favor; double-click Mana to edit. Connection status can take up to 90 seconds to expire.</p>
   </aside>;

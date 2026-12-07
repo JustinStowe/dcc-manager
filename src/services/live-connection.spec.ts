@@ -1,7 +1,13 @@
-import {describe,expect,it} from 'vitest';
+import {describe,expect,it,vi} from 'vitest';
 import {createLiveConnection,type LiveClient} from './live-connection';
 function fixture(){let change:()=>void=()=>{},status:(s:string)=>void=()=>{},auth=0,joins=0,removed=0,changes=0;const states:string[]=[],topics:unknown[]=[];const channel={on(type:string,filter:unknown,cb:()=>void){topics.push([type,filter]);change=cb;return channel;},subscribe(cb:(s:string)=>void){status=cb;return channel;}};const client:LiveClient={realtime:{async setAuth(){auth++;}},channel(topic,options){joins++;topics.push([topic,options]);return channel;},async removeChannel(){removed++;}};return{client,states,topics,connection:createLiveConnection(client,'owner',()=>{changes++;},s=>states.push(s)),signal(){change();},status(s:string){status(s);},counts(){return{auth,joins,removed,changes};}};}
 describe('private live connection lifecycle',()=>{
+ it('delivers narrow roster invalidations separately from game refreshes',async()=>{
+  const handlers=new Map<string,(message?:{payload?:unknown})=>void>(),changed=vi.fn(),roster=vi.fn();
+  const channel={on(_type:string,filter:{event:string},callback:(message?:{payload?:unknown})=>void){handlers.set(filter.event,callback);return channel;},subscribe(){return channel;}};
+  const client:LiveClient={realtime:{async setAuth(){}},channel(){return channel;},async removeChannel(){}};
+  const connection=createLiveConnection(client,'gm',changed,()=>{},roster);await connection.connect();handlers.get('roster')?.({payload:{campaignId:'game',crawlerId:'adventurer'}});expect(roster).toHaveBeenCalledWith({campaignId:'game',crawlerId:'adventurer'});expect(changed).not.toHaveBeenCalled();connection.dispose();handlers.get('roster')?.({payload:{}});expect(roster).toHaveBeenCalledTimes(1);
+ });
  it('authenticates before joining the per-user private channel and listens only for invalidation',async()=>{const f=fixture();await f.connection.connect();expect(f.topics).toEqual([['dcc:user:owner',{config:{private:true}}],['broadcast',{event:'changed'}]]);expect(f.counts().auth).toBe(1);f.signal();expect(f.counts().changes).toBe(1);});
  it('does not create duplicate subscriptions and reports reconnect statuses',async()=>{const f=fixture();await f.connection.connect();await f.connection.connect();f.status('SUBSCRIBED');f.status('CHANNEL_ERROR');f.status('SUBSCRIBED');expect(f.states).toEqual(['SUBSCRIBED','CHANNEL_ERROR','SUBSCRIBED']);expect(f.counts().joins).toBe(1);});
  it('removes its channel and ignores late socket callbacks after unmount',async()=>{const f=fixture();await f.connection.connect();f.connection.dispose();f.signal();f.status('SUBSCRIBED');await f.connection.connect();expect(f.counts().removed).toBe(1);expect(f.counts().changes).toBe(0);expect(f.states.length).toBe(0);});

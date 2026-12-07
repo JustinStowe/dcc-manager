@@ -6,6 +6,7 @@ import type { CrawlerRecord } from '@/services/crawler-records';
 import { createLiveEditGuard } from './live-edit-guard';
 export function useCrawlerRecords(campaignId:string,initial:CrawlerRecord|null,ids:readonly string[]){
   const guard=useRef<ReturnType<typeof createLiveEditGuard>|null>(null);
+  const pendingWrites=useRef(0);
   const [cache]=useState(()=>{const store=createCrawlerRecordCache((id,signal)=>readCrawlerRecord(campaignId,id,signal));if(initial){store.seed(initial);store.pin(initial.entry.crawler.id);}return store;});
   const [selectedId,setSelectedId]=useState(initial?.entry.crawler.id??ids[0]),[failure,setFailure]=useState<{id:string;message:string}|null>(null),[waiting,setWaiting]=useState(false);
   const selected=useRef(selectedId),prefetchTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),mounted=useRef(false);
@@ -27,7 +28,7 @@ export function useCrawlerRecords(campaignId:string,initial:CrawlerRecord|null,i
     function invalidate(){cache.invalidate();queued=true;request();}
     function flush(){if(queued)request();}
     function deferred(){queued=true;setWaiting(true);}
-    function start(){writes++;}function end(event:Event){writes=Math.max(0,writes-1);const id=(event as CustomEvent<{crawlerId?:string}>).detail?.crawlerId;if(id){cache.invalidate(id);if(id===selected.current){queued=true;request();}}else invalidate();}
+    function start(){writes++;pendingWrites.current++;}function end(event:Event){writes=Math.max(0,writes-1);pendingWrites.current=Math.max(0,pendingWrites.current-1);const id=(event as CustomEvent<{crawlerId?:string}>).detail?.crawlerId;if(id){cache.invalidate(id);if(id===selected.current){queued=true;request();}}else invalidate();}
     function versions(event:Event){for(const row of (event as CustomEvent<{id:string;version?:string}[]>).detail??[]){const existing=cache.get(row.id);if(existing&&row.version&&existing.version!==row.version){cache.invalidate(row.id);if(row.id===selected.current){queued=true;request();}}}}
     function revoked(){cache.revoke();}
     function pop(){const id=new URL(location.href).searchParams.get('crawler')??ids[0];if(id&&ids.includes(id)){if(guard.current?.blocked()){const url=new URL(location.href);if(selected.current)url.searchParams.set('crawler',selected.current);history.pushState(null,'',url);setFailure({id:selected.current??'',message:'Finish or cancel the current edit before switching adventurers.'});return;}selected.current=id;setSelectedId(id);setFailure(null);cache.pin(id);cache.cancelExcept(id);request();}}
@@ -38,10 +39,10 @@ export function useCrawlerRecords(campaignId:string,initial:CrawlerRecord|null,i
   },[cache,ids]);
   useEffect(()=>{if(!initial)return;const existing=cache.get(initial.entry.crawler.id);if(!existing)cache.seed(initial);else if(existing.version!==initial.version){cache.invalidate();document.dispatchEvent(new Event('dcc:record-refresh'));}},[cache,initial]);
   const load=useCallback(async(id:string,force=false)=>{try{await cache.load(id,force);if(mounted.current&&selected.current===id)setFailure(null);}catch(e){if(mounted.current&&selected.current===id)setFailure({id,message:e instanceof Error?e.message:'Record unavailable.'});}},[cache]);
-  const choose=useCallback((id:string)=>{if(!ids.includes(id)||id===selected.current)return;clearTimeout(prefetchTimer.current);if(guard.current?.blocked()){setFailure({id:selected.current??'',message:'Finish or cancel the current edit before switching adventurers.'});return;}selected.current=id;setSelectedId(id);setFailure(null);setWaiting(false);cache.pin(id);cache.cancelExcept(id);const url=new URL(location.href);url.searchParams.set('crawler',id);url.hash='';history.pushState(null,'',url);void load(id);},[cache,ids,load]);
+  const choose=useCallback((id:string)=>{if(!ids.includes(id)||id===selected.current)return false;clearTimeout(prefetchTimer.current);if(guard.current?.blocked()){setFailure({id:selected.current??'',message:'Finish or cancel the current edit before switching adventurers.'});return false;}selected.current=id;setSelectedId(id);setFailure(null);setWaiting(false);cache.pin(id);cache.cancelExcept(id);const url=new URL(location.href);url.searchParams.set('crawler',id);url.hash='';history.pushState(null,'',url);void load(id);return true;},[cache,ids,load]);
   const prefetch=useCallback((id:string)=>{clearTimeout(prefetchTimer.current);prefetchTimer.current=setTimeout(()=>{if(ids.includes(id)&&id!==selected.current)void cache.load(id,false,true).catch(()=>{});},120);},[cache,ids]);
   const cancelPrefetch=useCallback(()=>{clearTimeout(prefetchTimer.current);},[]);
   function retry(){if(selected.current)void load(selected.current,true);}
-  const acquire=useCallback(async(id:string,version?:string)=>{if(!ids.includes(id)||guard.current?.blocked())throw new Error('Finish or close the current edit first.');await cache.load(id,!!version&&cache.get(id)?.version!==version);if(guard.current?.blocked())throw new Error('Finish or close the current edit first.');const result=cache.get(id);if(!result)throw new Error('Record unavailable. Retry this control.');return result;},[cache,ids]);
+  const acquire=useCallback(async(id:string,version?:string)=>{if(!ids.includes(id)||pendingWrites.current||guard.current?.blocked())throw new Error('Finish or close the current edit first.');await cache.load(id,!!version&&cache.get(id)?.version!==version);if(pendingWrites.current||guard.current?.blocked())throw new Error('Finish or close the current edit first.');const result=cache.get(id);if(!result)throw new Error('Record unavailable. Retry this control.');return result;},[cache,ids]);
   return {acquire,selectedId,record,choose,prefetch,cancelPrefetch,retry,error:failure?.id===selectedId?failure.message:cache.error(),waiting};
 }
