@@ -16,6 +16,25 @@
 .sessionButtons { display: flex; flex-wrap: wrap; gap: .4rem; }
 .timerValue > span { display: none; }
 .mobileNav { display: none; }
+.rosterCard[data-selected='true'] { border-color: var(--primary); background: var(--surface-selected); box-shadow: inset 3px 0 var(--primary); }
+.rosterName { display: grid; color: inherit; text-decoration: none; border-radius: .2rem; }
+.connection { font-size: .65rem; color: var(--text-muted); }
+.connection::before { content: '●'; margin-right: .35rem; }
+.connection[data-status='online'] { color: var(--success); }
+.connection[data-status='reconnecting'] { color: var(--warning); }
+.roster .rosterHealth { display: grid; gap: .3rem; padding: .35rem; text-align: left; width: 100%; font-size: .75rem; }
+.healthSegments { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: 2px; }
+.healthSegments > span { height: .55rem; border: 1px solid var(--border-strong); border-radius: 1px; background: var(--surface); }
+.healthSegments > span[data-filled='true'] { background: var(--danger); border-color: var(--danger); }
+.rosterVitals label { display: inline-flex; align-items: center; gap: .2rem; min-width: 0; }
+.roster .rosterVitals button { padding: .2rem .35rem; font-size: .7rem; }
+.roster .rosterVitals input { max-width: 4rem; }
+.roster .effectChips { display: flex; gap: .2rem; flex-wrap: wrap; padding: .25rem; text-align: left; font-size: .65rem; }
+.effectChips > span { padding: .1rem .25rem; border: 1px solid var(--border); border-radius: .3rem; overflow-wrap: anywhere; }
+.effectChips > span[data-kind='buff'] { border-color: var(--success); }
+.effectChips > span[data-kind='debuff'] { border-color: var(--danger); }
+.effectChips > span[data-kind='condition'] { border-color: var(--warning); }
+.quickStatus { position: fixed; left: 1rem; bottom: 2rem; z-index: 46; max-width: min(30rem,calc(100vw - 2rem)); padding: .8rem; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: .5rem; box-shadow: 0 4px 15px var(--shadow-dialog); }
 .recordSkeleton { padding: 1rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--surface); }
 .recordSkeleton > span { display: block; height: 1rem; max-width: 32rem; margin-top: .8rem; border-radius: .3rem; background: var(--surface-selected); }
 .recordSkeleton > span:nth-last-child(2) { max-width: 24rem; }

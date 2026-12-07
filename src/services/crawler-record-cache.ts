@@ -24,10 +24,11 @@ export function createCrawlerRecordCache(read:(id:string,signal:AbortSignal)=>Pr
     })();
     requests.set(id,{controller,epoch:start,promise});return promise;
   }
-  function invalidate(){epoch++;deferred.clear();for(const e of entries.values())e.at=-Infinity;for(const r of requests.values())r.controller.abort();requests.clear();changed();}
+  function invalidate(id?:string){if(id){deferred.delete(id);const e=entries.get(id);if(e)e.at=-Infinity;requests.get(id)?.controller.abort();requests.delete(id);}else{epoch++;deferred.clear();for(const e of entries.values())e.at=-Infinity;for(const r of requests.values())r.controller.abort();requests.clear();}changed();}
+  function revoke(){entries.clear();accessError='GM access is no longer available. Sign in or return to the lobby.';invalidate();}
   function flush(){for(const [id,record]of deferred)if(!canPublish||canPublish(id)){deferred.delete(id);seed(record);}}
   function touch(id:string){const e=entries.get(id);if(e){entries.delete(id);entries.set(id,e);}}
   function cancelExcept(id:string){for(const [key,r]of requests)if(key!==id){r.controller.abort();requests.delete(key);}}
   function dispose(){disposed=true;for(const r of requests.values())r.controller.abort();requests.clear();entries.clear();deferred.clear();listeners.clear();}
-  return {get,fresh,load,seed,invalidate,flush,touch,error:()=>accessError,pin(id:string){pinned=id;touch(id);},cancelExcept,dispose,publishingPolicy(allowed:(id:string)=>boolean,queued:()=>void){canPublish=allowed;onDeferred=queued;},subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn);};},revision:()=>revision,size:()=>entries.size};
+  return {get,fresh,load,seed,invalidate,revoke,flush,touch,error:()=>accessError,pin(id:string){pinned=id;touch(id);},cancelExcept,dispose,publishingPolicy(allowed:(id:string)=>boolean,queued:()=>void){canPublish=allowed;onDeferred=queued;},subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn);};},revision:()=>revision,size:()=>entries.size};
 }

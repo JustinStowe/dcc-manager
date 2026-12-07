@@ -5,10 +5,10 @@ import { resolveTypedDamage,type TypedDefenses } from '@/domain/typed-defenses';
 import { SheetModal } from './sheet-modal';
 import { useSheetMutation, type SheetContext } from '@/controllers/use-sheet-mutation';
 import styles from '@/styles/sheet-controls.module.css';
-export function HealthManager({context,slots,constitution,dr,defenses={}}:{context:SheetContext;slots:number;constitution:number;dr:number;defenses?:TypedDefenses}){
-  const [open,setOpen]=useState(false),[tab,setTab]=useState('damage'),[count,setCount]=useState(1),[draft,setDraft]=useState<readonly DamagePart[]|null>(null);const mutation=useSheetMutation(context);const editVersion=useRef(context.version);
+export function HealthManager({context,slots,constitution,dr,defenses={},initiallyOpen=false,hideTrigger=false,onDismiss,title='Manage health'}:{context:SheetContext;slots:number;constitution:number;dr:number;defenses?:TypedDefenses;initiallyOpen?:boolean;hideTrigger?:boolean;onDismiss?():void;title?:string}){
+  const [open,setOpen]=useState(initiallyOpen),[tab,setTab]=useState('damage'),[count,setCount]=useState(1),[draft,setDraft]=useState<readonly DamagePart[]|null>(null);const mutation=useSheetMutation(context);const editVersion=useRef(context.version);
   function show(){editVersion.current=context.version;mutation.clearError();setCount(1);setDraft(null);setTab('damage');setOpen(true);}
-  function close(){if(!mutation.pending)setOpen(false);}
+  function close(){if(!mutation.pending){setOpen(false);onDismiss?.();}}
   function choose(event:MouseEvent<HTMLButtonElement>){mutation.clearError();setDraft(null);setTab(event.currentTarget.dataset.tab!);}
   function add(){setDraft(null);setCount(count+1);}
   function remove(){setDraft(null);setCount(count-1);}
@@ -19,9 +19,9 @@ export function HealthManager({context,slots,constitution,dr,defenses={}}:{conte
   async function apply(event:FormEvent<HTMLFormElement>){event.preventDefault();const form=new FormData(event.currentTarget);let ok:boolean;
     if(tab==='healing')ok=await mutation.save('healing',{amount:Number(form.get('amount'))},editVersion.current);
     else{const parts=damageParts(form);ok=await mutation.save('damage',{parts},editVersion.current);}
-    if(ok)setOpen(false);
+    if(ok){setOpen(false);onDismiss?.();}
   }
-  return <><button className={styles.manage} type="button" onClick={show}>Manage</button><SheetModal open={open} title="Manage health" pending={mutation.pending} onClose={close}>
+  return <>{!hideTrigger&&<button className={styles.manage} type="button" onClick={show}>Manage</button>}<SheetModal open={open} title={title} pending={mutation.pending} onClose={close}>
     <div className={styles.tabs} role="group" aria-label="Health action"><button type="button" data-tab="damage" aria-pressed={tab==='damage'} onClick={choose} disabled={mutation.pending}>Damage</button><button type="button" data-tab="healing" aria-pressed={tab==='healing'} onClick={choose} disabled={mutation.pending}>Healing</button></div>
     <form onSubmit={apply} onChange={previewChange}><fieldset disabled={mutation.pending} className={styles.fields}><legend>{tab==='damage'?'Damage':'Healing'}</legend>
       {tab==='damage'?<><p>Current health: {slots}/10 slots, Enhanced Constitution {constitution}. DR {dr} is deducted once per distinct damage type in this hit. Armor Piercing ignores DR. Net portions combine before conversion to health slots; separate hits must be entered separately.</p><p className={styles.hint}>Saved typed defenses apply after DR: resistance halves (round down), vulnerability doubles, then immunity makes that portion zero. Enter the raw amount for each portion of one hit; do not pre-apply these defenses. Conditional defenses must be reviewed by the GM.</p>
