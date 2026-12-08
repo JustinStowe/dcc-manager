@@ -59,8 +59,9 @@ export function GmConsoleShell({ campaignId, name, account, entries:initialEntri
   const console = useGmConsole(campaignId, initial, initialError), [busy, setBusy] = useState(false),[workspaceBusy,setWorkspaceBusy]=useState(false), [broadcastOpen, setBroadcastOpen] = useState(false), [notice, setNotice] = useState<string | null>(null), guard = useRef<ReturnType<typeof createLiveEditGuard> | null>(null);
   useEffect(() => { guard.current = createLiveEditGuard(document,{retainHidden:form=>form.dataset.queueEditor==='true'}); return () => { guard.current?.dispose(); guard.current = null; }; }, []);
   async function save(command: GmConsoleCommand) { (document.activeElement as HTMLElement | null)?.blur(); if (document.querySelector('dialog[open]')) { setNotice('Finish or close the current dialog before changing console mode or floor.'); return false; } if(command.operation==='floor'&&guard.current?.blocked()){setNotice('Finish or close the current draft before changing the working floor.');return false;} setNotice(guard.current?.blocked() ? 'Unsaved record drafts are kept. Return to Prep to finish or cancel them.' : null); return console.save(command); }
-  const choose=records.choose;
-  const chooseRecord=useCallback((id:string)=>{const chosen=choose(id);if(chosen||id===currentId)document.dispatchEvent(new CustomEvent('dcc:open-stage',{detail:'record'}));else setNotice('Finish or cancel the current draft before switching adventurers.');return chosen;},[choose,currentId]);
+  const choose=records.choose,recordSelection=useRef(currentId);
+  useEffect(()=>{recordSelection.current=currentId;},[currentId]);
+  const chooseRecord=useCallback((id:string)=>{const chosen=choose(id);if(chosen)recordSelection.current=id;if(chosen||id===recordSelection.current)document.dispatchEvent(new CustomEvent('dcc:open-stage',{detail:'record'}));else setNotice('Finish or cancel the current draft before switching adventurers.');return chosen;},[choose]);
   function broadcast() { setBroadcastOpen(true); }
   const [mobilePanel, setMobilePanel] = useState('record');
   function panel(event: MouseEvent<HTMLButtonElement>) { setMobilePanel(event.currentTarget.dataset.panel ?? 'record'); }

@@ -162,8 +162,10 @@ new AI prompt or automatic Popularity formula is introduced.
   GM/player acceptance. This session exposes no browser, so visual or hosted
   Realtime acceptance is not claimed.
 
-Final application/clean-install results are recorded after validation. The expanded
-`scripts/check-database.ps1` runs all 30 current suites and checks the legacy
+`npm run check` passed 1,461 tests (four opt-in checks skipped), lint with no errors
+(one existing roster-quick-controls warning), app/Edge type checks and the production
+build. Clean installation through 033 and all 30 SQL suites passed using a new
+disposable database. The expanded `scripts/check-database.ps1` checks the legacy
 018→020 fixture at its own upgrade boundary, before later columns are introduced.
 An additional historical `potion_permissions.sql` fixture fails at line 101 with
 “Mana is already full” on both the unchanged 032 baseline and 033; this is outside
