@@ -55,6 +55,7 @@ export const mapCommandSchema = z.discriminatedUnion('operation', [
   z.strictObject({ operation: z.literal('configure'), floor: radarFloorSchema, version: z.uuid().nullable(), width: size, height: size, name: z.string().trim().max(100) }),
   z.strictObject({ operation: z.literal('move-party'), ...common, ...position }),
   z.strictObject({ operation: z.literal('radius'), ...common, radius: z.number().int().min(0).max(4) }),
+  z.strictObject({ operation: z.literal('fog-brush'), ...common, ...position, radius:z.number().int().min(0).max(2), revealed:z.boolean() }),
   z.strictObject({ operation: z.literal('fog'), ...common, ...position, revealed: z.boolean() }),
   z.strictObject({ operation: z.literal('terrain'), ...common, ...position, type: z.enum(terrainTypes), label: z.string().trim().max(60), note: z.string().trim().max(240), alwaysVisible: z.boolean() }),
   z.strictObject({ operation: z.literal('entity'), ...common, entity: mapEntitySchema.extend({ id: z.uuid().nullable(), name: z.string().trim().min(1).max(60), note: z.string().trim().max(500) }) }),
@@ -84,6 +85,7 @@ export function optimisticFloorMap(snapshot: RadarSnapshot, command: MapCommand 
   const c = command as MapCommand;
   if (c.operation === 'move-party') next.party = { x: c.x, y: c.y };
   if (c.operation === 'fog') { const current = next.cells.find(p => p.x === c.x && p.y === c.y); if (current) current.revealed = c.revealed; else next.cells.push({ x: c.x, y: c.y, revealed: c.revealed, marker: null }); }
+  if(c.operation==='fog-brush'){for(let x=Math.max(0,c.x-c.radius);x<=Math.min((next.width??next.size)-1,c.x+c.radius);x++)for(let y=Math.max(0,c.y-c.radius);y<=Math.min((next.height??next.size)-1,c.y+c.radius);y++){const cell=next.cells.find(p=>p.x===x&&p.y===y);if(cell)cell.revealed=c.revealed;else next.cells.push({x,y,revealed:c.revealed,marker:null});}}
   if (c.operation === 'entity-delete') next.entities = next.entities?.filter(e => e.id !== c.id);
   if (c.operation === 'entity' && c.entity.id) next.entities = next.entities?.map(e => e.id === c.entity.id ? { ...c.entity, id: e.id } : e);
   return next;

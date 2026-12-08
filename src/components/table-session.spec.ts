@@ -20,6 +20,7 @@ function recipient(id: string) { return call(chat().find(n => n.type === 'select
 beforeEach(() => { shared.state = []; shared.cursor = 0; shared.chat = chatFixture(); shared.menus = menusFixture(); shared.save.mockReset().mockResolvedValue({ error: null }); });
 afterEach(() => { vi.unstubAllGlobals(); });
 describe('Haptic Link drafts and delivery', () => {
+  it('embeds one persistent chat panel without floating/minimize controls or Escape collapse',()=>{shared.cursor=0;const render=()=>{shared.cursor=0;return nodes(HapticLink({campaignId:I.game,userId:I.player,isGm:true,embedded:true}));};let tree=render();expect(tree.some(n=>n.props['aria-controls']==='chat-panel')).toBe(false);expect(tree.some(n=>n.type==='button'&&n.props.children==='Minimize')).toBe(false);(tree.find(n=>n.type==='aside')!.props.onKeyDown as (event:unknown)=>void)({key:'Escape',stopPropagation:vi.fn()});tree=render();expect(tree.find(n=>n.props.id==='chat-panel')?.props.hidden).toBe(false);});
   it.each(['', I.gm])('sends and safely retries Party/Whisper messages without crypto.randomUUID (peer: %s)', async peer => {
     vi.stubGlobal('crypto', { getRandomValues: webcrypto.getRandomValues.bind(webcrypto) });
     if (peer) await recipient(peer);

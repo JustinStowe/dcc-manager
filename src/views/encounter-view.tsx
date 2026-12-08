@@ -1,6 +1,7 @@
-import type { Campaign } from '@/domain/campaign';
+import type { CampaignFormState } from '@/services/campaign-workspace';
 import type { Encounter } from '@/domain/encounters';
 import { CampaignForm } from '@/components/campaign-form';
+import { DeferredDetails } from '@/components/deferred-details';
 import { CreaturePicker } from '@/components/creature-picker';
 import { getCreature } from '@/domain/creature-catalog';
 import { encounterAction } from '@/app/campaign/encounter-actions';
@@ -14,18 +15,18 @@ const PHASE_LABELS = {
   cleanup: 'Clean up',
 } as const;
 
-export function EncounterView({ campaign, encounter }: { campaign: Campaign; encounter: Encounter | null }) {
+export function EncounterView({ campaign, encounter, submitAction=encounterAction, local=false }: { campaign: {id:string;crawlers:readonly {crawler:{id:string;name:string;ruleset?:string}}[]}; encounter: Encounter | null; submitAction?:(previous:CampaignFormState,form:FormData)=>Promise<CampaignFormState>;local?:boolean }) {
   const available = campaign.crawlers.filter(({ crawler }) => crawler.ruleset === 'tutorial-v1' && !encounter?.participants.some((entry) => entry.id === crawler.id));
   return <section className={styles.panel} aria-label="Encounter tracker">
     <div className={styles.encounterHeading}>
       <div><h2>Encounter tracker</h2>{encounter?.active && <span className={styles.encounterRound}>Round {encounter.round} · {encounter.mode === 'mob' ? PHASE_LABELS[encounter.phase!] : 'PvP'}</span>}</div>
-      {encounter?.active && encounter.participants.length > 0 && <CampaignForm campaignId={campaign.id} label="Advance encounter turn" submitAction={encounterAction}>
+      {encounter?.active && encounter.participants.length > 0 && <CampaignForm campaignId={campaign.id} label="Advance encounter turn" submitAction={submitAction} local={local}>
         <input type="hidden" name="operation" value="next" /><input type="hidden" name="version" value={encounter.version} />
         <button type="submit">{encounter.mode === 'mob' ? encounter.phase === 'cleanup' ? 'Finish round' : 'Next phase' : encounter.currentParticipantId === null ? 'Start turns' : 'Next turn'}</button>
       </CampaignForm>}
     </div>
     {!encounter?.active ? <>
-      <CampaignForm campaignId={campaign.id} label="Start encounter" submitAction={encounterAction}>
+      <CampaignForm campaignId={campaign.id} label="Start encounter" submitAction={submitAction} local={local}>
         <input type="hidden" name="operation" value="start" />
         <label>Combat flow <select name="mode" defaultValue="mob"><option value="mob">Mob combat · official phases</option><option value="pvp">Optional PvP · initiative</option></select></label>
         <button type="submit">Start encounter</button>
@@ -50,24 +51,28 @@ export function EncounterView({ campaign, encounter }: { campaign: Campaign; enc
             <p><strong>Stats:</strong> {creature.stats}</p>
             <h4>Attacks and notes (excerpt)</h4>
             <div className={styles.creatureDetails}>{creature.details}</div>
-            <CampaignForm campaignId={campaign.id} label={`Update ${entry.name} health`} submitAction={encounterAction}>
+            <CampaignForm campaignId={campaign.id} label={`Update ${entry.name} health`} submitAction={submitAction} local={local}>
               <input type="hidden" name="operation" value="monster-health" /><input type="hidden" name="version" value={encounter.version} /><input type="hidden" name="participantId" value={entry.id} />
               <label>Remaining Health Bar slots <input name="healthSlots" type="number" min={0} max={entry.maxHealthSlots ?? 0} step={1} defaultValue={entry.currentHealthSlots ?? 0} required /></label>
               <button type="submit">Save health</button>
             </CampaignForm>
           </div>}
-          {entry.kind === 'monster' && !creature && <CampaignForm campaignId={campaign.id} label={`Attach official creature write-up to ${entry.name}`} submitAction={encounterAction}>
+          {entry.custom && <CampaignForm campaignId={campaign.id} label={`Update ${entry.name} health`} submitAction={submitAction} local={local}>
+            <input type="hidden" name="operation" value="monster-health"/><input type="hidden" name="version" value={encounter.version}/><input type="hidden" name="participantId" value={entry.id}/>
+            <label>Remaining Health Bar slots<input name="healthSlots" type="number" min={0} max={entry.maxHealthSlots??0} defaultValue={entry.currentHealthSlots??0} required/></label><button type="submit">Save health</button>
+          </CampaignForm>}
+          {entry.kind === 'monster' && !creature && !entry.custom && <CampaignForm campaignId={campaign.id} label={`Attach official creature write-up to ${entry.name}`} submitAction={submitAction} local={local}>
             <input type="hidden" name="operation" value="assign-creature" /><input type="hidden" name="version" value={encounter.version} /><input type="hidden" name="participantId" value={entry.id} />
             <CreaturePicker label="Attach write-up" /><button type="submit">Attach creature</button>
           </CampaignForm>}
           <div className={styles.encounterRowActions}>
             {encounter.mode === 'pvp' &&
-            <CampaignForm campaignId={campaign.id} label={`Change ${entry.name} initiative`} submitAction={encounterAction}>
+            <CampaignForm campaignId={campaign.id} label={`Change ${entry.name} initiative`} submitAction={submitAction} local={local}>
               <input type="hidden" name="operation" value="initiative" /><input type="hidden" name="version" value={encounter.version} /><input type="hidden" name="participantId" value={entry.id} />
               <label>d20 + Dex total <input name="initiative" type="number" min={1} max={10020} step={1} defaultValue={entry.initiative ?? ''} required /></label>
               <button type="submit">Save initiative</button>
             </CampaignForm>}
-            <CampaignForm campaignId={campaign.id} label={`Remove ${entry.name}`} submitAction={encounterAction}>
+            <CampaignForm campaignId={campaign.id} label={`Remove ${entry.name}`} submitAction={submitAction} local={local}>
               <input type="hidden" name="operation" value="remove" /><input type="hidden" name="version" value={encounter.version} /><input type="hidden" name="participantId" value={entry.id} />
               <label><input type="checkbox" name="confirmed" value="yes" required /> Confirm removal</label>
               <button type="submit">Remove</button>
@@ -77,20 +82,20 @@ export function EncounterView({ campaign, encounter }: { campaign: Campaign; enc
         </li>;})}
       </ul>
       {encounter.participants.length === 0 && <p>Add a participant to begin.</p>}
-      <details className={styles.encounterAddDetails}><summary>Add participant</summary><div className={styles.encounterAdd}>
-        {available.length > 0 && encounter.participants.length < 50 && <CampaignForm campaignId={campaign.id} label="Add crawler to encounter" submitAction={encounterAction}>
+      <DeferredDetails className={styles.encounterAddDetails} summary={<summary>Add participant</summary>}><div className={styles.encounterAdd}>
+        {available.length > 0 && encounter.participants.length < 50 && <CampaignForm campaignId={campaign.id} label="Add crawler to encounter" submitAction={submitAction} local={local}>
           <input type="hidden" name="operation" value="add-crawler" /><input type="hidden" name="version" value={encounter.version} />
           <div className={styles.saferoomList}>{available.map(({ crawler }) => <label key={crawler.id}><input type="checkbox" name="participantId" value={crawler.id} /> {crawler.name}</label>)}</div>
           <button type="submit">Add crawler(s)</button>
         </CampaignForm>}
-        {encounter.mode === 'mob' && encounter.participants.length < 50 && <CampaignForm campaignId={campaign.id} label="Add monster to encounter" submitAction={encounterAction}>
+        {encounter.mode === 'mob' && encounter.participants.length < 50 && <CampaignForm campaignId={campaign.id} label="Add monster to encounter" submitAction={submitAction} local={local}>
           <input type="hidden" name="operation" value="add-monster" /><input type="hidden" name="version" value={encounter.version} />
           <CreaturePicker />
           <button type="submit">Add monster</button>
         </CampaignForm>}
-      </div></details>
+      </div></DeferredDetails>
       <details className={styles.dangerZone}><summary>End encounter</summary>
-        <CampaignForm campaignId={campaign.id} label="End encounter" submitAction={encounterAction}>
+        <CampaignForm campaignId={campaign.id} label="End encounter" submitAction={submitAction} local={local}>
           <input type="hidden" name="operation" value="end" /><input type="hidden" name="version" value={encounter.version} />
           <label><input type="checkbox" name="confirmed" value="yes" required /> Confirm ending this encounter</label>
           <button type="submit">End encounter</button>

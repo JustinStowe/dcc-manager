@@ -1,0 +1,61 @@
+-- Isolated disposable PostgreSQL fixtures only. All changes roll back.
+begin;
+\ir progression_fixture.sql
+create function pg_temp.ws() returns jsonb language sql as $$select public.dcc_gm_workspace_snapshot(current_setting('dcc_test.pg_game')::uuid)$$;
+create function pg_temp.wa(j jsonb) returns void language sql as $$select public.dcc_gm_workspace_action(current_setting('dcc_test.pg_game')::uuid,j)$$;
+set local role authenticated;select set_config('request.jwt.claim.sub','c1911111-1111-4111-8111-111111111111',true);
+select set_config('dcc_test.forge','f3311111-1111-4111-8111-111111111111',true);
+select set_config('dcc_test.item','{"name":"Reviewed Blade","kind":"weapon","quantity":1,"notes":"GM ruling","gearSlot":"holding","effect":"manual","bonuses":{"strength":2,"intelligence":0,"constitution":0,"dexterity":0,"charisma":0,"dr":0,"evade":0}}',true);
+select pg_temp.wa(jsonb_build_object('operation','forge-save','id',current_setting('dcc_test.forge'),'version',null,'entry',jsonb_build_object('item',current_setting('dcc_test.item')::jsonb,'rarity','rare','tags','["cursed"]'::jsonb)));
+select pg_temp.pg_assert(jsonb_array_length(pg_temp.ws()->'forge')=1,'Forge save missing.');
+select set_config('dcc_test.assign',jsonb_build_object('operation','forge-assign','requestId','f3322222-2222-4222-8222-222222222222','id',current_setting('dcc_test.forge'),'version',pg_temp.ws()#>'{forge,0,version}','crawlerId',current_setting('dcc_test.pg_id'),'crawlerVersion',(select version from public.dcc_crawlers where id=current_setting('dcc_test.pg_id')::uuid),'reviewed',true)::text,true);
+select pg_temp.wa(current_setting('dcc_test.assign')::jsonb);select pg_temp.wa(current_setting('dcc_test.assign')::jsonb);
+select pg_temp.pg_assert((select count(*)=1 and bool_and(i#>>'{bonuses,strength}'='2' and i->>'location'='stored') from public.dcc_crawlers c cross join lateral jsonb_array_elements(c.inventory) i where c.id=current_setting('dcc_test.pg_id')::uuid and i->>'name'='Reviewed Blade'),'Assignment lost bonuses, equipped automatically or duplicated.');
+select pg_temp.pg_error('select pg_temp.wa(jsonb_set(current_setting(''dcc_test.assign'')::jsonb,''{reviewed}'',''false''))','40001');
+select pg_temp.wa(jsonb_build_object('operation','audience-save','crawlerId',current_setting('dcc_test.pg_id'),'version',null,'viewers',10,'followers',null,'favorites',0,'notes','Private sponsor contract'));
+select set_config('dcc_test.step',jsonb_build_object('operation','audience-step','requestId','f3333333-3333-4333-8333-333333333333','crawlerId',current_setting('dcc_test.pg_id'),'version',pg_temp.ws()#>'{audience,0,version}','metric','viewers','delta',1)::text,true);
+select pg_temp.wa(current_setting('dcc_test.step')::jsonb);select pg_temp.wa(current_setting('dcc_test.step')::jsonb);
+select pg_temp.pg_assert(pg_temp.ws()#>>'{audience,0,viewers}'='11' and pg_temp.ws()#>'{audience,0,followers}'='null'::jsonb,'Unknown count invented or retry counted twice.');
+select pg_temp.pg_error('select pg_temp.wa(jsonb_build_object(''operation'',''audience-step'',''requestId'',gen_random_uuid(),''crawlerId'',current_setting(''dcc_test.pg_id''),''version'',pg_temp.ws()#>''{audience,0,version}'',''metric'',''followers'',''delta'',1))','22023');
+select public.dcc_map_action(current_setting('dcc_test.pg_game')::uuid,'{"operation":"configure","floor":3,"version":null,"width":16,"height":16,"name":"Workspace test"}');
+select pg_temp.wa('{"operation":"note-save","id":"f3344444-4444-4444-8444-444444444444","version":null,"floor":3,"x":0,"y":0,"kind":"trap","note":"Private pitfall"}');
+select set_config('dcc_test.map_before',(select version::text from public.dcc_radar_maps where campaign_id=current_setting('dcc_test.pg_game')::uuid and floor=3),true);
+select public.dcc_map_action(current_setting('dcc_test.pg_game')::uuid,jsonb_build_object('operation','fog-brush','floor',3,'version',current_setting('dcc_test.map_before'),'x',0,'y',0,'radius',1,'revealed',true));
+select pg_temp.pg_assert((select count(*)=4 from public.dcc_radar_cells where campaign_id=current_setting('dcc_test.pg_game')::uuid and floor=3 and revealed),'Brush did not clip to map bounds.');
+select pg_temp.pg_error('select public.dcc_map_action(current_setting(''dcc_test.pg_game'')::uuid,jsonb_build_object(''operation'',''fog-brush'',''floor'',3,''version'',current_setting(''dcc_test.map_before''),''x'',0,''y'',0,''radius'',1,''revealed'',false))','40001');
+select public.dcc_map_action(current_setting('dcc_test.pg_game')::uuid,jsonb_build_object('operation','undo','floor',3,'version',(select version from public.dcc_radar_maps where campaign_id=current_setting('dcc_test.pg_game')::uuid and floor=3)));
+select pg_temp.pg_assert((select count(*)=0 from public.dcc_radar_cells where campaign_id=current_setting('dcc_test.pg_game')::uuid and floor=3 and revealed),'Brush Undo did not restore all tiles together.');
+-- Custom Hunters participate in the existing Mob phases and health operation.
+select pg_temp.wa('{"operation":"encounter","action":"start","version":null,"mode":"mob"}');
+select set_config('dcc_test.add',jsonb_build_object('operation','combat-add','requestId','f3355555-5555-4555-8555-555555555555','version',pg_temp.ws()#>'{encounter,version}','name','Test Hunter','classification','Hunter','health',10,'dr','3 vs piercing')::text,true);
+select pg_temp.wa(current_setting('dcc_test.add')::jsonb);select pg_temp.wa(current_setting('dcc_test.add')::jsonb);
+select pg_temp.pg_assert(jsonb_array_length(pg_temp.ws()#>'{encounter,participants}')=1,'Custom adversary duplicated.');
+select set_config('dcc_test.reward',jsonb_build_object('kind','reward','targets',jsonb_build_array(current_setting('dcc_test.pg_id')),'reward',jsonb_build_object('operation','award','requestId',gen_random_uuid(),'reviewed',true,'existing',false,'source','manual','achievement',null,'box',jsonb_build_object('tier','bronze','name','Hunter drop','category','Adventurer Box','flavor','','aiNote','','guideNote','','voteLocked',false,'sourceAchievementId',null,'items',jsonb_build_array(current_setting('dcc_test.item')::jsonb))))::text,true);
+select pg_temp.wa(jsonb_build_object('operation','combat-setting','encounterId',pg_temp.ws()#>'{encounter,id}','participantId','f3355555-5555-4555-8555-555555555555','version',pg_temp.ws()#>'{combat,0,version}','classification','Hunter','dr','3 vs piercing','loot',current_setting('dcc_test.reward')::jsonb));
+select pg_temp.pg_assert((select count(*)=0 from public.dcc_gm_dispatch_drafts),'Arming loot published a draft early.');
+-- A full queue rejects the entire HP write; no partial death or lost loot.
+do $$begin for i in 1..50 loop perform public.dcc_gm_dispatch_action(current_setting('dcc_test.pg_game')::uuid,jsonb_build_object('operation','stage','id',gen_random_uuid(),'draft',jsonb_build_object('kind','notification','target','party','message',jsonb_build_object('category','System AI','title','Queue capacity fixture','body','Private test draft'))));end loop;end$$;
+select pg_temp.pg_error('select pg_temp.wa(jsonb_build_object(''operation'',''encounter'',''action'',''monster-health'',''version'',pg_temp.ws()#>''{encounter,version}'',''participantId'',''f3355555-5555-4555-8555-555555555555'',''health'',0))','54000');
+select pg_temp.pg_assert(pg_temp.ws()#>>'{encounter,participants,0,currentHealthSlots}'='10' and pg_temp.ws()#>'{combat,0,stagedId}'='null'::jsonb,'Full queue left partial combat changes.');
+reset role;delete from public.dcc_gm_dispatch_drafts where campaign_id=current_setting('dcc_test.pg_game')::uuid;set local role authenticated;
+select public.dcc_encounter_action(current_setting('dcc_test.pg_game')::uuid,(pg_temp.ws()#>>'{encounter,version}')::uuid,'monster-health','f3355555-5555-4555-8555-555555555555',null,null,null,null,0);
+select pg_temp.pg_assert((select count(*)=1 and bool_and(status='pending') from public.dcc_gm_dispatch_drafts) and (select count(*)=0 from public.dcc_loot_boxes),'Death did not stage exactly one private draft, or granted a reward.');
+select pg_temp.wa(jsonb_build_object('operation','encounter','action','monster-health','version',pg_temp.ws()#>'{encounter,version}','participantId','f3355555-5555-4555-8555-555555555555','health',10));
+select pg_temp.wa(jsonb_build_object('operation','encounter','action','monster-health','version',pg_temp.ws()#>'{encounter,version}','participantId','f3355555-5555-4555-8555-555555555555','health',0));
+select pg_temp.pg_assert((select count(*)=1 from public.dcc_gm_dispatch_drafts),'Revive/death duplicated loot staging.');
+select set_config('dcc_test.box_add',jsonb_build_object('operation','forge-box','requestId','f3366666-6666-4666-8666-666666666666','id',current_setting('dcc_test.forge'),'version',pg_temp.ws()#>'{forge,0,version}','draftId',(select id from public.dcc_gm_dispatch_drafts limit 1),'draftVersion',(select version from public.dcc_gm_dispatch_drafts limit 1))::text,true);
+select pg_temp.wa(current_setting('dcc_test.box_add')::jsonb);select pg_temp.wa(current_setting('dcc_test.box_add')::jsonb);
+select pg_temp.pg_assert((select jsonb_array_length(draft#>'{reward,box,items}')=2 from public.dcc_gm_dispatch_drafts limit 1),'Box assignment lost item or duplicated a retry.');
+select pg_temp.pg_error('select public.dcc_gm_dispatch_action(current_setting(''dcc_test.pg_game'')::uuid,jsonb_build_object(''operation'',''send'',''id'',current_setting(''dcc_test.box_add'')::jsonb->''draftId'',''version'',current_setting(''dcc_test.box_add'')::jsonb->''draftVersion''))','40001');
+select public.dcc_encounter_add_crawlers(current_setting('dcc_test.pg_game')::uuid,(pg_temp.ws()#>>'{encounter,version}')::uuid,array[current_setting('dcc_test.pg_id')::uuid]);
+select pg_temp.pg_error('select pg_temp.wa(jsonb_build_object(''operation'',''combat-add'',''requestId'',current_setting(''dcc_test.pg_id''),''version'',pg_temp.ws()#>''{encounter,version}'',''name'',''Duplicate'',''classification'',''Mob'',''health'',10,''dr'',''0''))','40001');
+-- Player access: no private notes, sponsor contracts, library or combat loot.
+select set_config('request.jwt.claim.sub','c1922222-2222-4222-8222-222222222222',true);
+select pg_temp.pg_assert(not exists(select 1 from public.dcc_gm_forge) and not exists(select 1 from public.dcc_gm_audience) and not exists(select 1 from public.dcc_gm_combat_settings) and not exists(select 1 from public.dcc_gm_map_notes),'Player saw private GM rows.');
+select pg_temp.pg_error('select pg_temp.ws()','42501');select pg_temp.pg_error('select pg_temp.wa(current_setting(''dcc_test.step'')::jsonb)','42501');
+select pg_temp.pg_error('update public.dcc_gm_map_notes set note=''Leaked''','42501');
+select pg_temp.pg_assert(public.dcc_radar_snapshot(current_setting('dcc_test.pg_game')::uuid,3)::text not like '%Private pitfall%','Private trap leaked through the player map projection.');
+select pg_temp.pg_error('select public.dcc_map_action(current_setting(''dcc_test.pg_game'')::uuid,''{"operation":"fog-brush","floor":3,"version":null,"x":0,"y":0,"radius":0,"revealed":true}'')','42501');
+select pg_temp.pg_assert(not has_function_privilege('anon','public.dcc_gm_workspace_snapshot(uuid)','execute') and not has_function_privilege('authenticated','dcc_private.stage_combat_loot()','execute'),'Private helper privileges leaked.');
+select 'PASS: GM workspace, retry receipts, bonus-preserving assignment, unknown counters, map brushes/Undo and once-only death staging';
+rollback;

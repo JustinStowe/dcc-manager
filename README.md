@@ -548,7 +548,9 @@ the light palette in either theme. No database migration is required.
 ## GM-pushed selection menus
 
 Apply migration **021** after 020, then use **Player selection menus · GM desk**
-in the game dashboard. Push Race/Class selection on Floor 3, and prepare/push
+under GM tools above the adventurer records. Select an adventurer in the party
+roster to prepare their choices in the same desk; the bulk controls send menus
+to all eligible adventurers on the chosen floor. Push Race/Class selection on Floor 3, and prepare/push
 Class specializations on Floors 6, 9 and 12. The old permanent sheet section is
 removed. Players receive their own pending menu and can return to it later.
 Floor 3 automatically requests the top three Races and Classes using stats,

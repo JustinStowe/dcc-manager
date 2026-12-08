@@ -1,6 +1,6 @@
 # Dungeon Crawler Carl Manager — Project Plan
 
-Last updated: December 7, 2026
+Last updated: December 8, 2026
 
 ## Goal
 
@@ -73,7 +73,9 @@ part of the active milestone, rather than deferred work.
 | Dual-scale maps, shared pins and GM co-pilot | Implemented in 028; existing HUD/themes, 330-ft grid, live centered minimap, server-filtered entities, pin ownership, staging/publish/Undo and bounded Edge AI; hosted installation/acceptance pending |
 | Syndicate GM Console Phase 1 | Implemented December 3, 2026 in 029; fixed shell, shared Live/Prep and working floor, atomic timer steps/paused Reset and System Broadcast; hosted migration/acceptance pending |
 | GM adventurer switching performance | Implemented December 7, 2026; immediate local selection, isolated private record reads, bounded memory cache/prefetch and deferred reference sections; no migration |
-| Syndicate GM Console Phase 2 | Implemented December 7, 2026 in 031; verified connection heartbeats, clickable segmented HP, existing Mana/Favor controls, effect chips, compact live roster and scoped vital writes; hosted migration/acceptance pending |
+| Syndicate GM Console Phase 2 | Complete; user confirmed migration 031 applied and everything checks out on December 7, 2026 |
+| Syndicate GM Console Phase 3 | Complete; user confirmed migration 032 applied and everything checks out |
+| Syndicate GM Console Phase 4 | Implemented in 033; lazy retained center tabs, embedded map/brushes/private notes, shared encounter controls and death-loot staging, GM item library and audience/sponsor records; hosted migration and visual/multi-account acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -101,6 +103,126 @@ consumable quantity use, and one-time potions for newly created spellcasters.
 The new potion/UI update adds 32 further cases. Its source harness passes 334
 cases with mocked boundary/view checks. Real application checks, migration 006,
 and live SQL/browser acceptance remain pending. See `Docs/POTIONS_UI_SETUP.md`.
+
+## Syndicate GM Console Phase 4 (033, December 8, 2026)
+
+The user accepted migration 032 and Phase 3, then requested Center Stage Tabs.
+The implementation extends the current console, encounter tracker, map services,
+inventory/gear commands and reviewed dispatcher. No package, environment setting,
+new AI prompt or automatic Popularity formula is introduced.
+
+- [x] Add accessible keyboard-operated Floor Map, Combat & Initiative, Loot &
+  Inventory Forge and Views & Sponsors tabs alongside Adventurer records and GM
+  tools. Default to records; mount heavy tabs on first use and retain visited
+  panes/drafts. Preserve the separate encounter launcher and existing GM tools.
+- [x] Preserve local roster selection, native `?crawler=` History, record cache,
+  hover/focus prefetch, skeletons and existing Health/Mana/Favor controls. Selecting
+  a different adventurer returns to records after the edit guard permits it.
+  Memoized heavy desks receive stable save callbacks and no selected-crawler
+  dependency. Workspace reads stay inactive until a workspace tab is opened and
+  pause when records/tools are active. No selection-triggered game navigation.
+- [x] Embed the existing shared map with party/entity movement, hidden entities,
+  pins, staged AI patches and Undo. Add bounded 1×1, 3×3 and 5×5 reveal/hide brushes
+  with clipped bounds, one transaction and one Undo step. Store separate private
+  GM trap/note annotations, capped at 200 per game, rather than putting private
+  text into a shared entity note. Player map projections contain no private notes.
+- [x] Reuse the encounter view, official Mob phases, optional PvP initiative,
+  creature catalog and HP editing. Add explicitly GM-authored Mobs/Bosses/Hunters
+  with Health Bar slots and DR references. Existing player Health dialogs retain
+  damage types, Armor Piercing and DR math. DR references do not invent a second
+  damage calculator. Load the catalog picker on expansion.
+- [x] Arm a reviewed reward for an adversary while alive, freezing its recipients.
+  The first positive-HP→zero transition stages one private draft, including writes
+  from the separate encounter window. It never sends a reward automatically.
+  Revive/death and request retries cannot duplicate staging. A full queue rolls
+  back the whole HP write; reviewed Send/claim stays in the existing dispatcher.
+- [x] Add a GM library capped at 200 reviewed item definitions, with text, rarity
+  and cursed/sentient filters. Reuse item fields and validators from reward forms.
+  Assign immediately to a reviewed official inventory through existing inventory
+  and gear-bonus commands, or append to a version-checked pending box. Preserve
+  item notes/bonuses; library labels stay GM references and grant no abilities.
+- [x] Track per-adventurer Viewers, Followers, Favorites and private sponsor notes,
+  capped at 100 records. Missing counts remain Unknown; focused +/− controls
+  change verified counts by one. Counts never calculate the official Popularity
+  stat or grant sponsorship rewards (Core Rulebook, Popularity discussion p. 279).
+- [x] Protect new tables/RPCs with GM checks, RLS and denied direct writes. Use
+  private payload-free invalidations and bounded polling, stale-version checks,
+  retry receipts and locally cleared form guards. Share the private-read controller
+  with the accepted dispatcher; retain errors after failed writes, clear private
+  snapshots on denied reads and ignore reads older than a write. Keep server-owned
+  actions and player-facing services authoritative.
+- [x] Preserve pre-existing README, encounter-launcher, campaign styling, GM-tools
+  and Race/Class layout changes. Capture the starting diff in an ignored local
+  verification file; do not stage, commit or reset unrelated files.
+- [x] Verify all 30 current SQL suites against a release clone, including private
+  reads/writes, bonus-preserving assignment, retries, stale review, queue-capacity
+  rollback, brush Undo and once-only loot staging. An existing-data 032→033 clone
+  preserves identical row counts/data fingerprints in all 32 existing public tables.
+- [ ] Apply 033 after 032, restart, and complete desktop/390px, theme and signed-in
+  GM/player acceptance. This session exposes no browser, so visual or hosted
+  Realtime acceptance is not claimed.
+
+Final application/clean-install results are recorded after validation. The expanded
+`scripts/check-database.ps1` runs all 30 current suites and checks the legacy
+018→020 fixture at its own upgrade boundary, before later columns are introduced.
+An additional historical `potion_permissions.sql` fixture fails at line 101 with
+“Mana is already full” on both the unchanged 032 baseline and 033; this is outside
+the current regression set and was not rewritten. No hosted data, secrets or
+provider quota were used. See `Docs/GM_CONSOLE_SETUP.md` for setup/acceptance.
+
+## Syndicate GM Console Phase 3 (032, December 7, 2026)
+
+The user confirmed migration 031 and Phase 2 acceptance, then requested presets,
+dispatcher, staging and comms/log. The implementation extends the existing HUD,
+Safe Room reward service, reviewed map patches and Haptic Link; it adds no new
+Groq calls, dependency or alternate reward/inventory system.
+
+- [x] Add one-click text-only Quick Snark buttons and up to 20 saved, per-game
+  GM presets. Notifications never grant achievements, boxes, Favor or saferoom
+  access. Prep exposes preset/composer editing; reviewed deliveries stay available
+  in Live. Existing System Broadcast remains accessible.
+- [x] Dispatch notifications to one adventurer or current game members, and
+  achievements/linked boxes to one adventurer or a frozen list of current official
+  party recipients. Reuse the existing reward/item form and validated tier list,
+  sealed-box, vote-lock, historical-reward and single Earth-incentive rules.
+- [x] Persist pending drafts in GM-only RLS tables. Stage without publication,
+  preview recipients/contents, edit with version checks, discard or explicitly
+  review and Send. Stable delivery IDs and transactional row/advisory locks make
+  retries safe; party deliveries roll back entirely if any recipient fails.
+  Reward items still enter inventory only through the existing claim workflow.
+- [x] Merge existing pending AI map patches into the queue without duplicating
+  staging storage. Preview terrain/entities, movement, reveal and explored-tile
+  permissions. Edit descriptions, tile/entity copy and reminders; publish/discard
+  through the existing map service and Undo. Geometry/regeneration remains in
+  the existing floor-map tools. Stale patches cannot be silently rebased.
+- [x] Add private dispatch-only invalidations and bounded snapshots: 50 pending /
+  recent dispatch rows, 20 presets and 30 newest map drafts. Keep older maps
+  accessible in their floor tools. Private staging does not refresh every record.
+- [x] Embed the existing party/whisper Haptic Link in Comms, preserving drafts,
+  history, retry IDs and action-line controls. Hidden Comms does not mark messages
+  read. GM whispers retain sender/recipient privacy; no access to other players'
+  private conversations is added. The player floating chat remains unchanged.
+- [x] Reuse HUD history/read receipts in Log with category/text filters per page
+  and existing older-page navigation. Keep visited drawer panels mounted, protect
+  dirty/frozen queue editors from incoming reads, and reset approval checkboxes
+  when the reviewed version changes. Block working-floor changes during drafts.
+- [x] Preserve the optimistic roster/cache and concurrent GM-tools/Race-Class
+  layout changes. Keep the shell fixed while focusing long forms; desktop and
+  390px drawer checks passed with synthetic transport. A roster selection DOM
+  commit measured 7.5ms in that local preview; this is not a hosted paint benchmark.
+- [x] Pass all 29 isolated SQL suites. Verify private reads/writes, stale versions,
+  retry-safe notifications/rewards, failed-party rollback, sealed contents and
+  existing map publishing. A disposable existing-data 031→032 clone retained
+  identical row counts/data fingerprints in all 30 existing public tables.
+- [x] User confirmed migration 032 applied and everything checks out, then
+  requested Phase 4. The detailed multi-account checklist remains available.
+
+`npm run check` passed: 1,442 tests passed and four skipped, lint with no errors
+(one existing warning in `roster-quick-controls.tsx`), application/Edge type checks
+and the production build. `git diff --check` passed. No hosted writes,
+environment secrets, provider quota or automatic reward grants were used. See
+`Docs/GM_CONSOLE_SETUP.md` for installation and acceptance. Phase 4 now integrates
+Map, Combat, Loot Forge and Views/Sponsors; combat loot uses this reward contract.
 
 ## Syndicate GM Console Phase 2 (031, December 7, 2026)
 
@@ -145,8 +267,8 @@ native History navigation, fixed shell, player HUD and version-checked rules.
   previous public tables retain identical row counts and data fingerprints.
   Verify vital invalidations go only to the GM's private roster listener while
   owners and structural changes retain existing game updates.
-- [ ] Apply 031 after 030 in the configured Supabase project, restart the app,
-  and complete authenticated GM/player/multiple-tab acceptance.
+- [x] User confirmed migration 031 applied and everything checks out, and
+  requested Phase 3 on December 7, 2026.
 
 `npm run check` passed 1,428 tests (four opt-in provider checks skipped), lint,
 app/Edge type checks and the production build. `git diff --check` passed.
@@ -154,7 +276,8 @@ All 28 isolated SQL suites and the existing-data upgrade verification passed.
 No existing
 crawler, advancement, inventory, selection, map, timer or encounter data is
 rewritten. Unrelated changes, including the concurrent `.gitignore` edits, are
-preserved. Phase 3 remains presets, dispatcher, reviewed staging and comms/log.
+preserved. Phase 3 presets, dispatcher, reviewed staging and comms/log are now
+implemented in 032 and accepted by the user after installation.
 See `Docs/GM_CONSOLE_SETUP.md` for installation and the acceptance checklist.
 
 ## GM adventurer switching performance (December 7, 2026)
@@ -234,8 +357,10 @@ items, floor names and local state are not imported as game rules.
 - [ ] Apply 029 after 028 and complete real GM/player auth/Realtime acceptance.
 - [x] Phase 2: live roster, segmented clickable vitals and effect chips implemented
   in 031; local verification and hosted acceptance tracked above.
-- [ ] Phase 3: presets, dispatcher, reviewed staging queue and embedded comms/log.
-- [ ] Phase 4: integrated Map, Combat, Loot Forge and Views/Sponsors workspaces.
+- [x] Phase 3: presets, dispatcher, reviewed staging queue and embedded comms/log
+  implemented in 032; local verification and hosted acceptance tracked above.
+- [x] Phase 4: integrated Map, Combat, Loot Forge and Views/Sponsors implemented
+  in 033; local verification and remaining hosted/visual acceptance tracked above.
 
 Application verification: `npm run check` passed 1,384 tests (four opt-in provider
 checks skipped), lint, app and Edge type checks, and production build. The final

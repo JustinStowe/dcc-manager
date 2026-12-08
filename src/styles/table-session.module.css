@@ -27,6 +27,8 @@
 .chatPill span { margin-left: .5rem; font-size: .75rem; }
 .chatPanel { width: 100%; box-sizing: border-box; max-height: min(70dvh, 660px); padding: .9rem; border: 1px solid var(--border-strong); border-radius: .8rem; background: var(--surface); box-shadow: 0 8px 32px var(--shadow-dialog); overflow-y: auto; overscroll-behavior: contain; }
 .chatPanel[hidden] { display: none; }.chatHeading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }.chatHeading h2 { font-size: 1.1rem; font-weight: 800; margin: 0; }
+.embeddedChat { position: static; width: 100%; pointer-events: auto; align-items: stretch; }
+.embeddedChat .chatPanel { max-height: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; overflow: visible; }
 .privacy { margin: .1rem 0; font-size: .75rem; color: var(--text-muted); }.chatFields .check, .feedSettings .check { display: flex; align-items: center; gap: .4rem; }.check input { width: auto; }
 .messages { padding: .2rem; list-style: none; display: grid; gap: .6rem; max-height: 14rem; min-height: 4rem; overflow-y: auto; overscroll-behavior: contain; }
 .messages li { padding: .6rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--surface-soft); min-width: 0; overflow-wrap: anywhere; }.messages li[data-self='true'] { border-inline-end: 3px solid var(--selection-border); }.messages li[data-kind='whisper'] { border-inline-start: 3px solid var(--primary); }.messages li[data-kind='action'] { color: var(--text-muted); font-size: .75rem; background: var(--surface-muted); }

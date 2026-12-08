@@ -6,10 +6,10 @@ import { useCampaignFormController } from '@/controllers/use-campaign-form-contr
 import styles from '@/styles/campaign.module.css';
 import type { CampaignFormState } from '@/services/campaign-workspace';
 
-export function CampaignForm({ children, label, campaignId, submitAction }: { children: ReactNode; label: string; campaignId: string; submitAction?: (previous: CampaignFormState, form: FormData) => Promise<CampaignFormState> }) {
+export function CampaignForm({ children, label, campaignId, submitAction, local=false }: { children: ReactNode; label: string; campaignId: string; local?:boolean; submitAction?: (previous: CampaignFormState, form: FormData) => Promise<CampaignFormState> }) {
   const { model, actions } = useCampaignFormController(submitAction);
   const ref=useRef<HTMLFormElement>(null);
-  useEffect(()=>{if(!model.isPending&&model.notice)announceFormSaved(ref.current);},[model.isPending,model.notice]);
+  useEffect(()=>{if(!model.isPending&&model.notice)announceFormSaved(ref.current,local);},[model.isPending,model.notice,local]);
   return (
     <form ref={ref} action={actions.onSubmit} className={styles.form} aria-label={label} aria-busy={model.isPending}>
       <fieldset disabled={model.isPending} className={styles.fields}>

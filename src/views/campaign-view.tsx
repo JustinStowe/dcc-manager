@@ -50,7 +50,7 @@ export function CampaignView({ workspace, userId, account, storageError, hostSet
         <>
           <p className={styles.dashboardHint}>Changes save to this game and update automatically across signed-in sessions.</p>
           {role === 'gm' && <GmPrepOnly>
-            <details className={`${styles.panel} ${styles.gameManagement}`} open>
+            <details className={`${styles.panel} ${styles.gameManagement}`} open={creationOnly}>
               <summary className={styles.gameManagementSummary}>Players &amp; saferoom</summary>
               <div>
               <h2>Players <span className={styles.countBadge}>{campaign.playerUserIds.length}</span></h2>
@@ -68,12 +68,11 @@ export function CampaignView({ workspace, userId, account, storageError, hostSet
               </div>
             </details>
           </GmPrepOnly>}
-          {!creationOnly && role === 'gm' && <EncounterLauncher campaignId={campaign.id} active={workspace?.encounter?.active ?? false} round={workspace?.encounter?.round ?? null} />}
           {crawlers.length === 0 && <p>No crawlers are available to your account yet.</p>}
           {!creationOnly && role !== 'gm' && crawlers.length > 0 && <nav className={styles.crawlerTabs} aria-label="Your crawler">
             {crawlers.map(({ crawler }) => <Link key={crawler.id} href={`/games/${campaign.id}?crawler=${crawler.id}#crawler-record`} prefetch={false} aria-current={selected?.crawler.id === crawler.id ? 'page' : undefined}>{crawler.name}</Link>)}
           </nav>}
-          {!creationOnly && workspace && <PrepBoundary><SelectionMenusView workspace={workspace} crawlerId={role==='gm'?undefined:selected?.crawler.id} isGm={role==='gm'}/></PrepBoundary>}
+          {!creationOnly && role !== 'gm' && workspace && <SelectionMenusView workspace={workspace} crawlerId={selected?.crawler.id} isGm={false}/>}
           {!creationOnly && role !== 'gm' && selected && [selected].map(({ crawler }) => {
             const official = workspace?.tutorials?.[crawler.id];
             const version = workspace?.versions[crawler.id] ?? '';
@@ -98,6 +97,6 @@ export function CampaignView({ workspace, userId, account, storageError, hostSet
     </main>
   );
   const floor = selected ? workspace?.sheets?.[selected.crawler.id]?.floor ?? 1 : 1;
-  if (role === 'gm' && campaign && workspace && !creationOnly && !storageError) return <GmConsoleShell key={`${campaign.id}:${userId}`} initialRecord={crawlerRecordFromWorkspace(workspace,selected?.crawler.id)} templates={workspace.templates} campaignId={campaign.id} name={campaign.name} account={account} selectedId={selected?.crawler.id} initial={gmConsole ?? { version: null, mode: 'live', floor, updatedAt: null }} initialError={gmConsoleError} hud={hud} hudError={hudError} host={{ gameCode: hostSettings ? formatGameCode(hostSettings.code) : undefined, acceptingPlayers: hostSettings?.acceptingPlayers }} entries={rosterFromWorkspace(workspace)}>{view}</GmConsoleShell>;
+  if (role === 'gm' && campaign && workspace && !creationOnly && !storageError) return <GmConsoleShell key={`${campaign.id}:${userId}`} initialRecord={crawlerRecordFromWorkspace(workspace,selected?.crawler.id)} templates={workspace.templates} campaignId={campaign.id} name={campaign.name} account={account} selectedId={selected?.crawler.id} initial={gmConsole ?? { version: null, mode: 'live', floor, updatedAt: null }} initialError={gmConsoleError} hud={hud} hudError={hudError} host={{ gameCode: hostSettings ? formatGameCode(hostSettings.code) : undefined, acceptingPlayers: hostSettings?.acceptingPlayers }} entries={rosterFromWorkspace(workspace)} encounterLauncher={<EncounterLauncher campaignId={campaign.id} active={workspace.encounter?.active ?? false} round={workspace.encounter?.round ?? null} />} selectionControls={<SelectionMenusView workspace={workspace} isGm wrapGm={false} />}>{view}</GmConsoleShell>;
   return <>{header}{campaign && workspace && !creationOnly && !storageError ? <><CampaignPresence campaignId={campaign.id}/><GameHudShell key={`${campaign.id}:${floor}`} campaignId={campaign.id} floor={floor} crawlerId={selected?.crawler.id} crawlerName={selected?.crawler.name} notes={selected ? workspace.tutorials?.[selected.crawler.id]?.profile.notes : undefined} isGm={role === 'gm'} crawlers={role === 'gm' ? crawlers.map(e => ({ id: e.crawler.id, name: e.crawler.name })) : []} initial={hud} initialError={hudError}>{view}</GameHudShell><HapticLink key={`${campaign.id}:${userId}`} campaignId={campaign.id} userId={userId} isGm={role === 'gm'} /></> : view}</>;
 }

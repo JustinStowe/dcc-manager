@@ -41,3 +41,6 @@
 .fullGrid[data-width="30"] { grid-template-columns: repeat(30, minmax(2rem, 1fr)); }
 .fullGrid[data-width="31"] { grid-template-columns: repeat(31, minmax(2rem, 1fr)); }
 .fullGrid[data-width="32"] { grid-template-columns: repeat(32, minmax(2rem, 1fr)); }
+
+.embedded { container-type: inline-size; }
+@container (max-width:760px) { .layout { grid-template-columns:minmax(0,1fr); } .layout > aside { border-inline-start:0; padding-inline-start:0; border-top:1px solid var(--border); } }

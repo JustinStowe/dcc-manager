@@ -70,8 +70,6 @@
 .saferoomHint { margin: 0; font-size: 0.9rem; color: var(--text-muted); }
 .saferoomActions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .encounterHeading { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
-.encounterLaunchers { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.8rem 0; }
-.page .encounterTrigger { display: inline-block; }
 .encounterPopupFallback { margin: 0.5rem 0; color: var(--danger); }
 .encounterPopupFallback a { color: var(--primary); text-decoration: underline; }
 .encounterWindow { max-width: 900px; padding-top: 1rem; }

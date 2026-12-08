@@ -14,8 +14,37 @@
 
 .vitals > div > button { width: auto; display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .65rem; }
 .sessionButtons { display: flex; flex-wrap: wrap; gap: .4rem; }
+.sessionButtons > [role="alert"] { flex-basis: 100%; order: 1; margin: 0; }
+.workspaceHeading { font-size: 1rem; font-weight: 750; margin: .8rem 0; }
+.centerStage { min-width: 0; }
+.stageTabs { display: flex; flex-wrap: wrap; gap: .3rem; position: sticky; top: -.8rem; padding: .6rem 0; background: var(--app-background); z-index: 2; border-bottom: 1px solid var(--border); }
+.stageTabs [aria-selected='true'] { border-color: var(--primary); background: var(--surface-selected); }
+.stagePanel { min-width: 0; padding-block: .7rem; }
+.stagePanel[hidden] { display: none; }
+.stagePanel article { border: 1px solid var(--border); border-radius: .5rem; padding: .8rem; margin-block: .7rem; overflow-wrap: anywhere; }
+.stagePanel label { display: grid; gap: .3rem; margin-block: .5rem; }
+.stagePanel label:has(input[type='checkbox']) { display: flex; gap: .4rem; align-items: start; }
+.stagePanel input:not([type='checkbox']),.stagePanel textarea,.stagePanel select { min-width: 0; width: 100%; padding: .4rem; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: .3rem; background: var(--input-background); color: var(--text); }
+.stagePanel fieldset { min-width: 0; }
+.stagePanel pre { white-space: pre-wrap; font-size: .75rem; }
+.stagePanel [hidden] { display: none; }
+.workspace > section > main, .workspace .toolsPage { padding: 0; max-width: none; }
 .timerValue > span { display: none; }
 .mobileNav { display: none; }
+.drawerTabs { display: flex; gap: .2rem; flex-wrap: wrap; padding: .5rem; border-bottom: 1px solid var(--border); }
+.shell { overflow: clip; }
+.drawerTabs button { padding: .3rem .45rem; font-size: .7rem; }
+.drawerTabs [aria-pressed='true'] { border-color: var(--primary); background: var(--surface-selected); }
+.dispatchDesk section > h3 { margin-top: 1rem; }
+.dispatchDesk article { border: 1px solid var(--border); border-radius: .45rem; padding: .65rem; margin-block: .7rem; overflow-wrap: anywhere; }
+.dispatchDesk label { display: grid; gap: .25rem; margin-block: .6rem; }
+.dispatchDesk label:has(input[type='checkbox']) { display: flex; align-items: start; gap: .4rem; }
+.dispatchDesk input:not([type='checkbox']),.dispatchDesk textarea,.dispatchDesk select { width: 100%; min-width: 0; box-sizing: border-box; padding: .4rem; background: var(--input-background); color: var(--text); border: 1px solid var(--border-strong); border-radius: .3rem; }
+.dispatchDesk fieldset { min-width: 0; }
+.dispatchDesk p { font-size: .75rem; margin-block: .5rem; }
+.dispatchDesk li { margin-block: .3rem; }
+.dispatchDesk [hidden] { display: none; }
+.presetButtons { display: grid; gap: .4rem; margin-block: .6rem; }
 .rosterCard[data-selected='true'] { border-color: var(--primary); background: var(--surface-selected); box-shadow: inset 3px 0 var(--primary); }
 .rosterName { display: grid; color: inherit; text-decoration: none; border-radius: .2rem; }
 .connection { font-size: .65rem; color: var(--text-muted); }

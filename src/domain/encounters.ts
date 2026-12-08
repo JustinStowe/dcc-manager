@@ -1,6 +1,7 @@
 export interface EncounterParticipant {
   readonly id: string;
   readonly kind: 'crawler' | 'monster';
+  readonly custom?: boolean;
   readonly name: string;
   readonly initiative: number | null;
   readonly catalogId: string | null;
@@ -83,12 +84,13 @@ export function restoreEncounter(value: unknown): Encounter {
     if (catalogId !== null && (p.kind !== 'monster' || typeof catalogId !== 'string' || !/^(core|toolkit|par)-\d+-\d+$/.test(catalogId))) throw new Error('Invalid encounter creature.');
     const maxHealthSlots = p.maxHealthSlots === undefined || p.maxHealthSlots === null ? null : p.maxHealthSlots;
     const currentHealthSlots = p.currentHealthSlots === undefined || p.currentHealthSlots === null ? null : p.currentHealthSlots;
-    if (catalogId === null ? (maxHealthSlots !== null || currentHealthSlots !== null) :
+    if (catalogId === null && p.custom !== true ? (maxHealthSlots !== null || currentHealthSlots !== null) :
       (!Number.isSafeInteger(maxHealthSlots) || (maxHealthSlots as number) < 1 || (maxHealthSlots as number) > 100 ||
        !Number.isSafeInteger(currentHealthSlots) || (currentHealthSlots as number) < 0 || (currentHealthSlots as number) > (maxHealthSlots as number))) {
       throw new Error('Invalid encounter creature health.');
     }
-    return { id: asUuid(p.id), kind: p.kind, name: encounterName(p.name), initiative: p.initiative === null ? null : encounterInitiative(p.initiative),
+    if (p.custom !== undefined && (p.custom !== true || p.kind !== 'monster' || catalogId !== null)) throw new Error('Invalid custom combatant.');
+    return { ...(p.custom === true ? {custom:true} : {}), id: asUuid(p.id), kind: p.kind, name: encounterName(p.name), initiative: p.initiative === null ? null : encounterInitiative(p.initiative),
       catalogId: catalogId as string | null, maxHealthSlots: maxHealthSlots as number | null, currentHealthSlots: currentHealthSlots as number | null };
   });
   if (new Set(restored.map((p) => p.id)).size !== restored.length) throw new Error('Duplicate encounter participant.');

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { readHud } from '@/app/campaign/hud-actions';
 import { useHud } from '@/controllers/use-hud';
-import { type FloorTimer, type HudSnapshot } from '@/domain/hud';
+import { ALERT_CATEGORIES,type FloorTimer, type HudSnapshot } from '@/domain/hud';
 import type { TutorialNotes } from '@/domain/tutorial';
 import { BroadcastForm, TimerControls, useHudMutation } from './hud-controls';
 import { SheetModal } from './sheet-modal';
@@ -25,9 +25,11 @@ export function BannerRegion({ count, children }: { count: number; children: Rea
   return <div ref={ref} popover="manual" className={styles.banners} aria-live="polite" aria-relevant="additions">{children}</div>;
 }
 
-export function Notifications({ campaignId, floor, snapshot, isGm, crawlers, refresh, onPending, compose = false }: { campaignId: string; floor: number; snapshot: HudSnapshot | null; isGm: boolean; crawlers: readonly { id: string; name: string }[]; refresh: () => void; onPending: (pending: boolean) => void; compose?: boolean }) {
+export function Notifications({ campaignId, floor, snapshot, isGm, crawlers, refresh, onPending, compose = false,filterable=false }: { campaignId: string; floor: number; snapshot: HudSnapshot | null; isGm: boolean; crawlers: readonly { id: string; name: string }[]; refresh: () => void; onPending: (pending: boolean) => void; compose?: boolean;filterable?:boolean }) {
   const mutation = useHudMutation(campaignId, refresh, onPending), [older, setOlder] = useState<HudSnapshot | null>(null);
   const [loading, setLoading] = useState(false), [error, setError] = useState<string | null>(null);
+  const [category,setCategory]=useState('all'),[search,setSearch]=useState('');
+  function filterCategory(e:React.ChangeEvent<HTMLSelectElement>){setCategory(e.target.value);}function filterSearch(e:React.ChangeEvent<HTMLInputElement>){setSearch(e.target.value);}
   const page = older ?? snapshot;
   async function loadOlder() {
     if (!page?.events.length || loading) return;
@@ -53,7 +55,8 @@ export function Notifications({ campaignId, floor, snapshot, isGm, crawlers, ref
     <div className={styles.actions}><p>{snapshot?.unread ?? 0} unread · private to your account</p><button type="button" disabled={!snapshot || !snapshot.unread || mutation.pending} onClick={markAll}>Mark all read</button></div>
     <p className={styles.hint}>Alerts stay here after their banners disappear. Targeted alerts are visible to their recipient and the GM.</p>
     {older && <button type="button" onClick={newest}>Back to newest alerts</button>}
-    <ol className={styles.log}>{page?.events.map(event => <li key={event.sequence} className={styles.event} data-unread={!event.readAt}>
+    {filterable&&<div><label>Event category<select value={category} onChange={filterCategory}><option value="all">All categories</option>{ALERT_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select></label><label>Filter this log page<input type="search" value={search} onChange={filterSearch} maxLength={120}/></label><p>Filters apply to this page. Use Older alerts to search earlier events.</p></div>}
+    <ol className={styles.log}>{page?.events.filter(e=>!filterable||(category==='all'||e.category===category)&&`${e.title} ${e.body}`.toLowerCase().includes(search.toLowerCase())).map(event => <li key={event.sequence} className={styles.event} data-unread={!event.readAt}>
       <div className={styles.eventMeta}><span className={styles.category} data-category={event.category}>{event.category}</span><time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString('en-US', { timeZone: 'UTC' })} UTC</time>{event.floor && <span>Floor {event.floor}</span>}</div>
       <h3>{event.title}</h3><p>{event.body}</p>
       {!event.readAt && <button type="button" data-sequence={event.sequence} disabled={mutation.pending} onClick={markEvent}>Mark read</button>}

@@ -18,11 +18,9 @@ export function EncounterLauncher({ campaignId, active, round }: {
     }
   }
   return <>
-    <div className={styles.encounterLaunchers}>
-      <button type="button" className={styles.encounterTrigger} onClick={openWindow}>
-        Encounter tracker{active && round !== null ? ` · Round ${round}` : ''}
-      </button>
-    </div>
+    <button type="button" onClick={openWindow}>
+      Encounter tracker{active && round !== null ? ` · Round ${round}` : ''}
+    </button>
     {popupBlocked && <p role="alert" className={styles.encounterPopupFallback}>The browser blocked the encounter window. <a href={windowUrl} target="_blank" rel="noopener noreferrer">Open the tracker in a new tab</a>, then move that tab to another window.</p>}
   </>;
 }

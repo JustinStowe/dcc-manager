@@ -20,8 +20,41 @@ Invoke-TestSql 'scripts/test-database-bootstrap.sql'
 foreach ($migration in (Get-ChildItem (Join-Path $projectRoot 'supabase/migrations') -Filter '*.sql' | Sort-Object Name)) {
     if ($migration.Name -match '0019_') { Invoke-TestSql 'supabase/tests/progression_upgrade_before.sql' }
     Invoke-TestSql "supabase/migrations/$($migration.Name)"
+    # This fixture compares the 018 row shape with 019/020. Later migrations add
+    # intentional columns, so verify and clean it up at its own upgrade boundary.
+    if ($migration.Name -match '0020_') { Invoke-TestSql 'supabase/tests/progression_upgrade_after.sql' }
 }
-Invoke-TestSql 'supabase/tests/progression_upgrade_after.sql'
-foreach ($suite in @('progression_rules', 'progression_permissions', 'system_ai_permissions', 'third_floor_permissions', 'level_advancement_permissions', 'effect_templates_permissions', 'effects_live_permissions', 'encounter_permissions', 'sheet_controls_permissions', 'equipment_hotlist_permissions', 'learned_skills_permissions', 'typed_defenses_permissions')) {
+foreach ($suite in @(
+    'progression_rules',
+    'progression_permissions',
+    'system_ai_permissions',
+    'third_floor_permissions',
+    'level_advancement_permissions',
+    'effect_templates_permissions',
+    'effects_live_permissions',
+    'encounter_permissions',
+    'sheet_controls_permissions',
+    'equipment_hotlist_permissions',
+    'learned_skills_permissions',
+    'typed_defenses_permissions',
+    'selection_delivery_permissions',
+    'hud_notifications_permissions',
+    'safe_room_permissions',
+    'safe_room_queries',
+    'saferoom_status_permissions',
+    'crawler_menus_chat_permissions',
+    'chat_history_actions',
+    'exploration_permissions',
+    'exploration_rules',
+    'floor_ai_permissions',
+    'floor_layout_install',
+    'dual_map_permissions',
+    'shared_map_pins',
+    'map_copilot_staging',
+    'gm_console_permissions',
+    'gm_roster_permissions',
+    'gm_dispatch_permissions',
+    'gm_workspace_permissions'
+)) {
     Invoke-TestSql "supabase/tests/$suite.sql"
 }
