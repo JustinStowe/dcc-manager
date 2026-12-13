@@ -40,6 +40,10 @@ export function useTutorialCreationController(campaignId: string, initialOwner: 
       });
     }
   }
+  function handleNoteChange(key: 'trauma' | 'looseEnds' | 'regret' | 'gear', value: string) {
+    if (busy.current) return;
+    setValues((previous) => ({ ...previous, [key]: value }));
+  }
   async function handleRoll() {
     if (busy.current) return;
     busy.current = true; setIsRolling(true); setMessage(null);
@@ -62,5 +66,5 @@ export function useTutorialCreationController(campaignId: string, initialOwner: 
     backgrounds,
     combatId: values.combatId, notes: { trauma: values.trauma, looseEnds: values.looseEnds, regret: values.regret, gear: values.gear },
   };
-  return { model: { values, draft, rollId, isRolling, message }, actions: { onChange: handleChange, onRoll: handleRoll } };
+  return { model: { values, draft, rollId, isRolling, message }, actions: { onChange: handleChange, onNoteChange: handleNoteChange, onRoll: handleRoll } };
 }

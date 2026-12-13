@@ -487,7 +487,9 @@ library build is needed.
 
 The current creation form supports Level 1 Human crawlers with identity,
 standard-array or saved server-rolled stats, eight background Skills, two combat
-Skills, Heal, story notes, and starting gear notes. Crawler Numbers are generated
+Skills, Heal, story notes, and starting gear notes. Story notes and starting gear
+can be picked from the rulebook tables (Tables 22–24 and the four example kits)
+or written as a custom answer. Crawler Numbers are generated
 per campaign. The official tracker uses ten slots, Enhanced-stat modifiers,
 Mana, AI Favor, and atomic Heal. The GM edits existing stats and awards Favor.
 

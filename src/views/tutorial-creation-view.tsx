@@ -1,4 +1,6 @@
 import { CampaignForm } from '@/components/campaign-form';
+import { StoryChoiceField } from '@/components/story-choice-field';
+import { STORY_FIELDS } from '@/domain/tutorial-story-options';
 import { STAT_KEYS, STAGES, TUTORIAL_CATALOG } from '@/domain/tutorial';
 import type { useTutorialCreationController } from '@/controllers/use-tutorial-creation-controller';
 import styles from '@/styles/campaign.module.css';
@@ -54,7 +56,8 @@ export function TutorialCreationView({ campaignId, owners, conversion, profileSl
           <p>The hand-to-hand choices also include their prescribed Rank 3 Damage Effect: Iron Punch, Smush, Skullcracker, or Toss.</p>
           <p>An attack Spell requires Intelligence of at least 4 and starts with 5 Standard Mana Potions. Record those in starting gear. New Humans start with 10 health slots, full Mana equal to Intelligence, and 1 Favor.</p>
           <h3>5. Story and starting gear (optional)</h3>
-          {(['trauma', 'looseEnds', 'regret', 'gear'] as const).map((key) => <label key={key}>{key === 'trauma' ? 'Past trauma' : key === 'looseEnds' ? 'Loose ends' : key === 'regret' ? 'Regret' : 'Starting clothing, weapon, useful item, and weird stuff'}<textarea name={key} value={model.values[key]} onChange={actions.onChange} maxLength={key === 'gear' ? 4000 : 2000} rows={3} /></label>)}
+          <p>Pick a rulebook option or choose “Write my own…” for a custom answer. Picking an option and then “Write my own…” lets you edit it.</p>
+          {STORY_FIELDS.map((field) => <StoryChoiceField key={field.key} field={field.key} label={field.label} value={model.values[field.key]} options={field.options} maxLength={field.maxLength} onChange={actions.onNoteChange} />)}
           {conversion && <>
             <input type="hidden" name="crawlerId" value={conversion.id} /><input type="hidden" name="version" value={conversion.version} />
             <label>Remaining official health slots<input name="remainingSlots" type="number" min={0} max={10} step={1} defaultValue={conversion.slots} required /></label>
