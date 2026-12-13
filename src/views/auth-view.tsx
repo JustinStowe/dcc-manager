@@ -17,6 +17,7 @@ export function AuthView({ model, actions }: { model: AuthViewModel; actions: Au
             <label htmlFor="password">Password</label>
             <input id="password" name="password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} minLength={isSignup ? 8 : 1} maxLength={1024} required />
             {isSignup && <p className={styles.hint}>Use at least 8 characters. Your project may require a stronger password.</p>}
+            {!isSignup && <label className={styles.checkbox}><input name="remember" type="checkbox" defaultChecked /> Keep me signed in</label>}
             <button type="submit">{model.isPending ? 'Please wait…' : isSignup ? 'Create account' : 'Sign in'}</button>
           </fieldset>
           {model.error && <p className={styles.error} role="alert">{model.error}</p>}

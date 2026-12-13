@@ -2,12 +2,17 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { AuthenticationGateway } from '@/services/authentication';
 import { createClient } from '@/utils/supabase/server';
+import { REMEMBER_ME_COOKIE, rememberMeCookieOptions } from '@/utils/supabase/session-persistence';
 
-export async function createAuthenticationGateway(): Promise<AuthenticationGateway> {
-  const supabase = createClient(await cookies());
+export async function createAuthenticationGateway(options: { remember?: boolean } = {}): Promise<AuthenticationGateway> {
+  const cookieStore = await cookies();
+  const supabase = createClient(cookieStore, options.remember);
   return {
     async signIn(credentials) {
       const { error } = await supabase.auth.signInWithPassword(credentials);
+      if (!error && options.remember !== undefined) {
+        cookieStore.set(REMEMBER_ME_COOKIE, options.remember ? '1' : '0', rememberMeCookieOptions(options.remember));
+      }
       return { error: error !== null };
     },
     async signUp(credentials) {

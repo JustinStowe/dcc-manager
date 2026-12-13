@@ -12,7 +12,7 @@ async function submit(formData: FormData, mode: AuthMode): Promise<AuthFormState
   if (typeof email !== 'string' || typeof password !== 'string') {
     return { error: 'Enter your email and password.', notice: null };
   }
-  const gateway = await createAuthenticationGateway();
+  const gateway = await createAuthenticationGateway(mode === 'signin' ? { remember: formData.get('remember') === 'on' } : {});
   const result = await authenticate(gateway, { email, password }, mode);
   if (result.status === 'authenticated') {
     revalidatePath('/', 'layout');

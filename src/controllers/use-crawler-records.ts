@@ -44,5 +44,5 @@ export function useCrawlerRecords(campaignId:string,initial:CrawlerRecord|null,i
   const cancelPrefetch=useCallback(()=>{clearTimeout(prefetchTimer.current);},[]);
   function retry(){if(selected.current)void load(selected.current,true);}
   const acquire=useCallback(async(id:string,version?:string)=>{if(!ids.includes(id)||pendingWrites.current||guard.current?.blocked())throw new Error('Finish or close the current edit first.');await cache.load(id,!!version&&cache.get(id)?.version!==version);if(pendingWrites.current||guard.current?.blocked())throw new Error('Finish or close the current edit first.');const result=cache.get(id);if(!result)throw new Error('Record unavailable. Retry this control.');return result;},[cache,ids]);
-  return {acquire,selectedId,record,choose,prefetch,cancelPrefetch,retry,error:failure?.id===selectedId?failure.message:cache.error(),waiting};
+  return {acquire,selectedId,record,choose,prefetch,cancelPrefetch,retry,error:failure&&failure.id===selectedId?failure.message:cache.error(),waiting};
 }

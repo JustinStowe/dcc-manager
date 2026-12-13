@@ -8,6 +8,8 @@
 .fields label { font-weight: 600; }
 .fields input { width: 100%; min-height: 2.8rem; border: 1px solid var(--border-strong); border-radius: 0.4rem; padding: 0.65rem; font: inherit; }
 .fields input:focus-visible, .card button:focus-visible, .card a:focus-visible, .accountBar button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.fields .checkbox { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; cursor: pointer; }
+.fields .checkbox input { width: 1.1rem; min-height: 1.1rem; height: 1.1rem; margin: 0; padding: 0; }
 .card button, .accountBar button { min-height: 2.8rem; padding: 0.65rem 1rem; background: var(--primary); color: var(--primary-contrast); border-radius: 0.4rem; font: inherit; cursor: pointer; }
 .fields:disabled { opacity: 0.65; }
 .fields:disabled button { cursor: wait; }
