@@ -710,16 +710,21 @@ on the server. Shared pins support canonical authors, clearing by any member,
 and editing/deletion by their author or GM. Undo never reverts shared pins.
 
 The **GM AI Map Co-Pilot** creates bounded sector drafts, interprets commands or
-describes places. Review its dashed staging preview, then **Approve & Publish**
-or **Discard**. Explored replacement requires explicit permission; AI never
-writes pins. Exact movement/simple hidden-mob commands need no Groq call. Other
-requests use one capped call, shared cooldown/day limits and cached drafts;
-manual tools remain available on missing configuration or rate limits.
+describes places. **Auto** picks the mode from the wording (override with New
+sector / Map command / Describe place), each mode shows example prompts, and the
+GM chooses whether the selected tile or the party is the focus. Review the
+dashed staging preview, then **Approve & Publish** or **Discard**. Drafts are
+cleaned up rather than rejected: tiles outside the map, duplicates, explored
+tiles (unless explicitly allowed) and invalid fog/landmark settings are dropped
+or fixed, and the result lists each adjustment. Exact movement/simple hidden-mob
+commands need no Groq call; other requests make one capped call with one
+automatic repair, sharing the floor AI cooldown/day limits and cached drafts.
+Manual tools remain available on missing configuration or rate limits.
 
-The co-pilot requires deployment of the **ai-map-copilot** Supabase Edge Function
-and a **separate Edge GROQ_API_KEY secret**; Next's `.env.local` is not copied
-there. Existing Race/Class AI continues using Next's configuration. No hosted
-migration/deployment or live provider request was performed during development.
+The co-pilot runs in the Next.js app at `POST /api/maps/copilot` and uses the
+same server `GROQ_API_KEY` (and optional `GROQ_FLOOR_MODEL`) as the other System
+AI features. The former `ai-map-copilot` Supabase Edge Function, its separate
+Edge secret and CORS setting are no longer needed.
 See [installation and GM/player acceptance](Docs/DUAL_SCALE_MAP_SETUP.md).
 The earlier [radar/AI blueprint guide](Docs/EXPLORATION_RADAR_SETUP.md) records
 026/027 history and budgeting details; 028 replaces their original map screen.

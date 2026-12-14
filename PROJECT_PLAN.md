@@ -80,7 +80,8 @@ part of the active milestone, rather than deferred work.
 | Dying & Recovery | Complete; user confirmed migration 037 applied and everything checks out on December 13, 2026; Con Mod countdown, recovery, GM reconciliation/corrections and private history |
 | Ongoing Damage & Condition Resolution | Complete; user confirmed migration 040 applied and everything checks out on December 14, 2026; reviewed Burned/Blood Trail, legacy reconciliation, free fatal-damage checks and atomic cleanup |
 | Rest & Resource Recovery | Complete; user confirmed migration 043 applied and everything checks out on December 14, 2026; reviewed rests/mending, usage/effect reconciliation, overlap protection and private history |
-| First Aid & Field Treatment | Implemented in 044; standard First Aid ranks 1–4, reviewed bandaging, atomic usage/marks/healing/cures and owner-filtered history; local checks passed, hosted migration/acceptance pending |
+| First Aid & Field Treatment | Complete; user confirmed migration 044 applied and everything checks out on December 14, 2026; standard First Aid ranks 1–4, reviewed bandaging, atomic treatment and owner-filtered history |
+| Healing Consumables | Standard Healing Potions implemented in 045 on December 14, 2026; explicit existing-stack review, atomic five-slot healing/consumption, recipient round checks and private history; hosted migration/acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -412,6 +413,8 @@ Implemented after the user accepted Rest & Resource Recovery. Reviewed the
 official core PDF in `SourceFiles` before coding, including visual inspection of
 printed pp. 60–61, 97, 169, 192 and 216. No new dependency, AI call or environment
 setting is required. Migration 043's existing usage remains authoritative.
+The user confirmed migration 044 is applied and everything checks out on
+December 14, 2026. This bounded milestone is complete by user report.
 
 | Supported treatment | Automated consequences | Core printed page |
 | --- | --- | --- |
@@ -474,9 +477,100 @@ begin at rank 5, so higher ranks and injury treatments remain manual in this set
   bandage review without consumption, bandage use without healing, and filtered
   history. Inspect Light/Dark rendering; no console errors captured. Concurrent
   Health/sheet UI edits are preserved separately.
-- [ ] Apply `202612140044_field_treatment.sql` after 043 and complete hosted
-  GM/player authentication and Realtime acceptance using
-  `Docs/FIELD_TREATMENT_SETUP.md`.
+- [x] Apply `202612140044_field_treatment.sql` and accept the milestone; user
+  confirmed installation and everything checks out on December 14, 2026. The
+  detailed GM/player checklist remains in `Docs/FIELD_TREATMENT_SETUP.md`.
+
+## Healing Consumables (045, December 14, 2026)
+
+Implemented locally; hosted migration and GM/player acceptance remain pending.
+The accepted 044 First Aid and bandage implementation remains intact. This bounded
+workflow lives under **Combat & Initiative → Healing Consumables** and reuses the
+existing inventory commands, Health/Dying lifecycle, reviewed confirmation and
+private history reader. No inventory replacement or new item effect is introduced.
+
+Official rules reviewed in `SourceFiles/carl_rpg_core_rulebook_digital_hi-res_081226.pdf`
+(printed pages; PDF index is two pages later): p. 99 defines single-use potions,
+conscious/unimpaired Hotlist use, an Action to drink or pour into a nearby party
+member, Healing Interrupts, a free moment outside combat, and no more than one
+potion every other combat round. Faster consumption causes 15-second Potion
+Sickness / Poison, which remains a manual ruling here. Pp. 117 and 216 specify
+**five Health slots** for a standard Healing Potion. The Healing Interrupt timing
+is before Mob damage in the crawler-reaction phase. Existing survival/Taint rules
+continue to apply. Good, Gold Standard, pet and bespoke potions are not automated.
+
+- [x] Add pure typed previews and a compact explicit actor/recipient read. A
+  conscious positive-Health actor may use their own potion or administer it to a
+  nearby adventurer. Preview heals five slots capped at ten, spends one unit,
+  and shows a real Dying episode ending. Refuse full Health, The Taint, recorded
+  death and unreconciled zero Health without spending inventory. Deliberate waste
+  and exceptional rulings stay manual.
+- [x] Require GM review of existing plain manual consumables, independently of
+  their names. Definition fingerprints exclude quantity/location; edited notes,
+  kind, effect or bonuses need review again. Reject linked self-effect items and
+  prevent dual bandage/potion classification through either workflow. Removing
+  classification changes no quantities, benefits, Health, effects or usage.
+  Migration 045 backfills nothing and adds no supplies or rest eligibility.
+- [x] In combat require Hotlist readiness, both encounter participants and normal
+  Mob crawler-action, pre-damage crawler-reaction Healing Interrupt, or the actor's
+  current optional PvP initiative group. Show one Action; require GM verification
+  of remaining Actions, reach, consciousness and impairment. Outside their combat,
+  require a free moment. Out-of-turn PvP Interrupts remain manual.
+- [x] Enforce recorded Healing Potion uses by **recipient + encounter + round**:
+  a use in round 1 next permits round 3, regardless of giver. Require a separate
+  explicit GM timing review of **all** potions, including Mana and manual uses;
+  this milestone does not retrofit the accepted Mana workflow or claim a complete
+  automatic potion ledger. Potion Sickness and overriding unsafe timing remain
+  manual. Do not also use generic Consume or separately apply the same healing.
+- [x] Commit inventory and Health together under campaign/encounter/ordered
+  crawler locks, recompute the exact versioned preview and store a safe-retry
+  receipt. Simulated downstream healing failure rolls back item spending. Reusing
+  an unchanged confirmed request cannot heal/spend twice; changed or stale
+  requests fail. Preserve final-unit Hotlist cleanup through the public inventory
+  command. Retry uncertain acknowledgements without recreating the request.
+- [x] Keep raw bindings, full receipts and private reasons GM-only under RLS.
+  Owners get only their own stored history projection: actor inventory, recipient
+  Health/survival, or both for self-use. Target private HUD notifications and
+  existing invalidations; no party-wide private payload. Defer the desk and its
+  reads, load only an explicitly requested pair, and preserve record caching,
+  optimistic roster selection and stable game-level state.
+- [x] `npm run check` passes 1,679 tests (five opt-in tests skipped), lint with
+  zero errors/five pre-existing warnings, application and Edge types, and the
+  production build. Preserve concurrent map co-pilot edits without rewriting them.
+- [x] Verify application checks, a fresh migration installation and all 36 SQL
+  suites. The 044→045 saved-data upgrade preserves counts and complete-row hashes
+  in **all 47 existing public tables**, including spent First Aid and Unknown
+  rest-limited usage; new potion bindings/history remain empty.
+- [x] With actual components and RPCs against disposable local data and fixed test
+  authentication, verify classification keeps quantity 2→2 and Health 4→4, then
+  confirmed use changes quantity 2→1 and Health 4→9, with separate private history
+  entries. Inspect Light/Dark rendering; no browser errors or warnings captured.
+- [ ] Apply `202612140045_healing_consumables.sql` after 044 and complete the
+  multi-account/reconnect acceptance in `Docs/HEALING_CONSUMABLES_SETUP.md`.
+
+Recommended next development milestone after acceptance: **Action Economy &
+Interrupts**, including reconciliation for Actions already spent in active
+encounters and broader potion cadence integration before expanding automation.
+
+## Proposed development sequence after 044
+
+This is a recommended sequence, not an implementation approval or a promise of
+fixed migration numbers. Review official rules before each rules milestone and
+keep the initial supported set small. Continue preserving saved data, GM rulings,
+private projections and fast adventurer switching throughout.
+
+| Order | Milestone | Intended result |
+| --- | --- | --- |
+| 1 — implemented; acceptance pending | Healing Consumables | Standard five-slot potion review and atomic quantity/Health decision in 045; saved stacks preserved |
+| 2 — recommended next | Action Economy & Interrupts | Add reviewed remaining-Action tracking, official round resets, broader potion cadence integration and a bounded set of Interrupt/reaction workflows; reconcile active encounters without guessing spent Actions |
+| 3 | Broader Weapon & Spell Support | Expand the accepted combat engine with a few verified weapon/spell actions at a time, including applicable ranks, prerequisites, target effects, costs and marks |
+| 4 | Injuries & Advanced Treatment | Extend reviewed injury management and higher-rank First Aid with verified treatment times/cures and existing rest interactions; preserve legacy injuries without retroactive escalation |
+| 5 | Session Reliability & Recovery | Strengthen multi-account Realtime, reconnect/retry behaviour, responsive layouts and performance; review existing export/recovery tools and add tested campaign backup/recovery where needed |
+
+The order prioritizes a common consumable workflow, then shared Action timing
+before adding broader combat automation. Advanced treatment builds on those
+foundations. A dedicated reliability milestone exercises the combined session
+loop; ordinary checks and regression coverage continue during every milestone.
 
 ## Syndicate GM Console Phase 4 (033, December 8, 2026)
 
@@ -1466,8 +1560,8 @@ manual checks; 008 live database, build, and browser checks remain pending.
 | 2. Lobby, accounts, and shared games | Authentication, Host/Join, codes, per-game roles, ownership, database storage, conflict handling | Host or join games and resume the correct shared crawler from another device | Installed; user reports working |
 | 3. Complete crawler sheets | Human Tutorial entry, official stats/health/Mana/Favor/numbering first; remaining sheet sections afterward | Create and play a game-specific crawler using official rules | Human entry verified; full Core Race/Class selection and custom builds implemented in 019; broader starting-creation modes remain |
 | 4. Skills and spells | Catalogs, assignments, descriptions, usage rules | Manage crawler abilities during play | Learned abilities and self-effect links implemented; broader execution remains |
-| 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects, and templates implemented |
-| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions, Dying/recovery, reviewed Burned/Blood Trail cleanup and Rest & Resource Recovery complete; First Aid & Field Treatment implemented in 044 pending hosted acceptance; broader action coverage remains |
+| 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects, templates and standard Healing Consumables implemented; 045 hosted acceptance pending |
+| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions, Dying/recovery, reviewed Burned/Blood Trail cleanup, Rest & Resource Recovery and First Aid & Field Treatment complete; Action economy, broader action coverage and advanced treatment remain proposed |
 | 7. Achievements, rewards, and progression | Awards, loot, history, controlled level-up | Award rewards and apply eligible progression | Advancement complete in 015; selection, verified evidence and modular System AI implemented in 019–020 pending hosted/browser acceptance; wider rewards remain |
 | 8. Release readiness | Usability, mobile layout, export/recovery, hosting, broader checks | Use the application reliably for regular sessions | Planned |
 
@@ -1546,7 +1640,8 @@ See TUTORIAL_SETUP.md and TUTORIAL_RULES.md. Starting gear is currently notes;
 consumable quantities now have explicit inventory tracking. Attack execution and
 automatic potion effects remain future work.
 Animal entry, Third Floor starting creation, catalogs from additional books,
-portraits, rests and broader progression remain future work. Dying-round
+portraits and broader progression remain future work. Rest recovery is complete
+in 043. Dying-round
 countdowns are implemented in 037. GM-controlled
 level advancement is implemented in 015; tracked effects and typed defenses have
 their own later milestones above.

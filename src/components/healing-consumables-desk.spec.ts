@@ -1,0 +1,18 @@
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {HealingConsumablesDesk} from './healing-consumables-desk';
+import {healingPreview,healingSnapshot} from '@/test/healing-fixture';
+import {PG_IDS as I} from '@/test/progression-fixture';
+const h=vi.hoisted(()=>({values:[] as unknown[],cursor:0,load:vi.fn(),preview:vi.fn(),commit:vi.fn()}));
+vi.mock('react',async original=>({...await original<typeof import('react')>(),useState(initial:unknown){const i=h.cursor++;if(!(i in h.values))h.values[i]=initial;return[h.values[i],(v:unknown)=>{h.values[i]=typeof v==='function'?(v as (o:unknown)=>unknown)(h.values[i]):v;}];},useRef(initial:unknown){const i=h.cursor++;if(!(i in h.values))h.values[i]={current:initial};return h.values[i];},useEffect(run:()=>unknown){run();}}));
+vi.mock('@/adapters/browser-healing',()=>({loadHealing:h.load,requestHealingPreview:h.preview,requestHealingCommit:h.commit}));
+vi.mock('@/controllers/live-edit-guard',()=>({announceFormSaved:vi.fn()}));
+type Node={type:unknown;props:Record<string,unknown>};function nodes(t:unknown):Node[]{if(Array.isArray(t))return t.flatMap(nodes);if(!t||typeof t!=='object'||!('props'in t))return[];const n=t as Node;return[n,...nodes(n.props.children)];}
+function render(){h.cursor=0;return nodes(HealingConsumablesDesk({campaignId:I.game,entries:[{id:I.crawler,number:1,name:'Carl',floor:3,healthPercent:80},{id:I.other,number:2,name:'Donut',floor:3,healthPercent:40}],onPending:()=>{}}));}
+function select(n:Node,value:string){(n.props.onChange as (e:unknown)=>void)({target:{value}});}
+async function load(){select(render().filter(n=>n.type==='select')[0],I.crawler);select(render().filter(n=>n.type==='select')[1],I.other);await(render().find(n=>n.type==='button'&&n.props.children==='Load / refresh potions')!.props.onClick as ()=>Promise<void>)();}
+beforeEach(()=>{h.values=[];h.load.mockReset().mockResolvedValue(healingSnapshot);h.preview.mockReset().mockResolvedValue(healingPreview);h.commit.mockReset();vi.stubGlobal('document',new EventTarget());vi.stubGlobal('FormData',class{get(key:string){return {reason:'Reviewed reach and Action availability.',eligibility:'on',timing:'on',itemId:I.gm}[key as 'reason']??null;}});});
+afterEach(()=>vi.unstubAllGlobals());
+it('performs no healing query on mount or actor/patient selection',()=>{select(render().filter(n=>n.type==='select')[0],I.crawler);select(render().filter(n=>n.type==='select')[1],I.other);render();expect(h.load).not.toHaveBeenCalled();});
+it('loads one explicit compact pair in a single request',async()=>{await load();expect(h.load).toHaveBeenCalledExactlyOnceWith(I.game,I.crawler,I.other,expect.any(AbortSignal));expect(h.commit).not.toHaveBeenCalled();});
+it('previews a recorded check and selected cure without committing until separate confirmation',async()=>{await load();await(render().find(n=>n.type==='form')!.props.onSubmit as (e:unknown)=>Promise<void>)({preventDefault(){},currentTarget:{}});expect(h.preview).toHaveBeenCalledTimes(1);expect(h.preview.mock.calls[0][1]).toMatchObject({operation:'heal',itemId:I.gm,timingReviewed:true,actorVersion:I.version,targetVersion:I.version});expect(h.commit).not.toHaveBeenCalled();});
+it('hides loaded records and a prepared preview when GM access is revoked',async()=>{await load();await(render().find(n=>n.type==='form')!.props.onSubmit as (e:unknown)=>Promise<void>)({preventDefault(){},currentTarget:{}});document.dispatchEvent(new Event('dcc:record-access-denied'));const tree=render();expect(tree).toHaveLength(1);expect(tree[0].props.role).toBe('alert');expect(JSON.stringify(tree)).not.toContain('Donut');});

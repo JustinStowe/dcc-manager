@@ -1,0 +1,7 @@
+import {CombatRequestError} from './browser-combat-actions';
+import {healingHistorySchema,healingPreviewSchema,healingSnapshotSchema,type HealingCommand,type HealingPreview} from '@/domain/healing-consumables';
+async function request(game:string,query:string,body?:unknown,signal?:AbortSignal){const response=await fetch(`/api/campaigns/${encodeURIComponent(game)}/healing${query}`,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',signal,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const value=await response.json();if(!response.ok)throw new CombatRequestError(value.error??'Healing request rejected.',response.status);return value;}
+export async function loadHealing(game:string,actorId:string,targetId:string,signal?:AbortSignal){return healingSnapshotSchema.parse(await request(game,`?actorId=${encodeURIComponent(actorId)}&targetId=${encodeURIComponent(targetId)}`,undefined,signal));}
+export async function requestHealingPreview(game:string,command:HealingCommand){return healingPreviewSchema.parse((await request(game,'',{operation:'preview',command})).preview);}
+export async function requestHealingCommit(game:string,command:HealingCommand,preview:HealingPreview){await request(game,'',{operation:'commit',command,preview,reviewed:true});}
+export async function requestHealingHistory(game:string,before?:string,signal?:AbortSignal){return healingHistorySchema.parse(await request(game,`?history=true${before?`&before=${encodeURIComponent(before)}`:''}`,undefined,signal));}
