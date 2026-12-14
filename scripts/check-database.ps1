@@ -58,7 +58,8 @@ foreach ($suite in @(
     'combat_actions_permissions',
     'dying_recovery',
     'ongoing_conditions',
-    'rest_recovery'
+    'rest_recovery',
+    'field_treatment'
 )) {
     Invoke-TestSql "supabase/tests/$suite.sql"
 }

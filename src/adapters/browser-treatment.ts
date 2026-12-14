@@ -1,0 +1,7 @@
+import {CombatRequestError} from './browser-combat-actions';
+import {treatmentHistorySchema,treatmentPreviewSchema,treatmentSnapshotSchema,type TreatmentCommand,type TreatmentPreview} from '@/domain/field-treatment';
+async function request(game:string,query:string,body?:unknown,signal?:AbortSignal){const response=await fetch(`/api/campaigns/${encodeURIComponent(game)}/treatment${query}`,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',signal,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const value=await response.json();if(!response.ok)throw new CombatRequestError(value.error??'Treatment request rejected.',response.status);return value;}
+export async function loadTreatment(game:string,actorId:string,targetId:string,signal?:AbortSignal){return treatmentSnapshotSchema.parse(await request(game,`?actorId=${encodeURIComponent(actorId)}&targetId=${encodeURIComponent(targetId)}`,undefined,signal));}
+export async function requestTreatmentPreview(game:string,command:TreatmentCommand){return treatmentPreviewSchema.parse((await request(game,'',{operation:'preview',command})).preview);}
+export async function requestTreatmentCommit(game:string,command:TreatmentCommand,preview:TreatmentPreview){await request(game,'',{operation:'commit',command,preview,reviewed:true});}
+export async function requestTreatmentHistory(game:string,before?:string,signal?:AbortSignal){return treatmentHistorySchema.parse(await request(game,`?history=true${before?`&before=${encodeURIComponent(before)}`:''}`,undefined,signal));}

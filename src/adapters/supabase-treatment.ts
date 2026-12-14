@@ -1,0 +1,9 @@
+import {cookies} from 'next/headers';
+import {createClient} from '@/utils/supabase/server';
+import {treatmentHistorySchema,treatmentPreviewSchema,treatmentSnapshotSchema,type TreatmentCommand,type TreatmentPreview} from '@/domain/field-treatment';
+export class TreatmentError extends Error{constructor(readonly status:number,message:string){super(message);}}
+async function call(name:string,args:Record<string,unknown>){try{const db=createClient(await cookies()),{data,error}=await db.rpc(name,args);if(error){const status=error.code==='42501'?403:error.code==='40001'?409:['22023','22P02'].includes(error.code??'')?400:503;throw new TreatmentError(status,status===403?'GM or owner access required.':status===409?'Treatment context changed. Reload both adventurers and review.':status===400?error.message:'Treatment unavailable. Check migration 044, or reconnect and retry this exact request.');}return data;}catch(e){if(e instanceof TreatmentError)throw e;throw new TreatmentError(503,'Confirmation unavailable. Reconnect and retry this exact request.');}}
+export async function readTreatment(game:string,actorId:string,targetId:string){return treatmentSnapshotSchema.parse(await call('dcc_treatment_snapshot',{p_campaign_id:game,p_actor_id:actorId,p_target_id:targetId}));}
+export async function previewTreatmentCommand(game:string,command:TreatmentCommand){return treatmentPreviewSchema.parse(await call('dcc_treatment_preview',{p_campaign_id:game,p_command:command}));}
+export async function commitTreatment(game:string,command:TreatmentCommand,preview:TreatmentPreview){await call('dcc_treatment_commit',{p_campaign_id:game,p_command:command,p_preview:preview,p_reviewed:true});}
+export async function readTreatmentHistory(game:string,before?:string){return treatmentHistorySchema.parse(await call('dcc_treatment_history',{p_campaign_id:game,p_before:before??null}));}

@@ -3,6 +3,7 @@ import { memo,useCallback,useRef,useState,type FormEvent,type MouseEvent } from 
 import {ConditionManagement} from './condition-management';
 import {ConditionRoundResolution} from './condition-round-resolution';
 import {RestRecoveryDesk} from './rest-recovery-desk';
+import {FieldTreatmentDesk} from './field-treatment-desk';
 import {GmSurvivalDesk} from './gm-survival-desk';
 import {CombatActionPanel} from './combat-action-panel';
 import {CombatActionHistory} from './combat-action-history';
@@ -20,9 +21,9 @@ import type { WorkspaceSave } from './gm-loot-forge';
 import type { RosterControl } from './roster-quick-controls';
 function CombatDesk({campaignId,floor,entries,snapshot,authoring,pending,save,onControl,onActionPending,active=false}:{campaignId:string;floor:number;entries:readonly GmRosterEntry[];snapshot:GmWorkspaceSnapshot;authoring:boolean;pending:boolean;save:WorkspaceSave;onActionPending?(value:boolean):void;active?:boolean;onControl(entry:GmRosterEntry,kind:RosterControl):void}){
  const e=snapshot.encounter;
- const tasks=useRef({action:false,manage:false,round:false,rest:false});
+ const tasks=useRef({action:false,manage:false,round:false,rest:false,treatment:false});
  const report=useCallback((key:keyof typeof tasks.current,value:boolean)=>{tasks.current[key]=value;onActionPending?.(Object.values(tasks.current).some(Boolean));},[onActionPending]);
- const actionPending=useCallback((value:boolean)=>report('action',value),[report]),managePending=useCallback((value:boolean)=>report('manage',value),[report]),roundPending=useCallback((value:boolean)=>report('round',value),[report]),restPending=useCallback((value:boolean)=>report('rest',value),[report]);
+ const actionPending=useCallback((value:boolean)=>report('action',value),[report]),managePending=useCallback((value:boolean)=>report('manage',value),[report]),roundPending=useCallback((value:boolean)=>report('round',value),[report]),restPending=useCallback((value:boolean)=>report('rest',value),[report]),treatmentPending=useCallback((value:boolean)=>report('treatment',value),[report]);
  async function encounter(_previous:CampaignFormState,form:FormData):Promise<CampaignFormState>{const value=(k:string)=>form.get(k)?String(form.get(k)):null;const command:WorkspaceCommand={operation:'encounter',action:value('operation') as Extract<WorkspaceCommand,{operation:'encounter'}>['action'],version:value('version')??e?.version??null,participantId:value('participantId'),participantIds:value('operation')==='add-crawler'?form.getAll('participantId').map(String):null,catalogId:value('catalogId'),health:value('healthSlots')===null?null:Number(value('healthSlots')),initiative:value('initiative')===null?null:Number(value('initiative')),mode:value('mode') as 'mob'|'pvp'|null,confirmed:value('confirmed')==='yes'};const ok=await save(command);return ok?{error:null,notice:'Encounter saved.'}:{error:'Encounter was not saved. Review the workspace notice and refresh before retrying.',notice:null};}
  function health(event:MouseEvent<HTMLButtonElement>){const target=entries.find(e=>e.id===event.currentTarget.dataset.id);if(target)onControl(target,'health');}
  return <section aria-label="Combat and Initiative workspace"><h2>Combat &amp; Initiative</h2><p>Official Mob phases and optional PvP initiative use the existing tracker. HP is tracked in Health Bar slots; DR remains a reviewed reference for adjudication.</p>
@@ -31,6 +32,7 @@ function CombatDesk({campaignId,floor,entries,snapshot,authoring,pending,save,on
  <DeferredDetails summary={<summary>Ongoing conditions &amp; reviewed cleanup</summary>}><ConditionManagement key={campaignId} campaignId={campaignId} entries={entries} onPending={managePending}/><ConditionRoundResolution key={`${campaignId}:round`} campaignId={campaignId} onPending={roundPending}/></DeferredDetails>
  <DeferredDetails summary={<summary>Dying &amp; Recovery</summary>}><GmSurvivalDesk campaignId={campaignId} entries={entries}/></DeferredDetails>
  <DeferredDetails summary={<summary>Rest &amp; Resource Recovery</summary>}><RestRecoveryDesk key={campaignId} campaignId={campaignId} entries={entries} onPending={restPending}/></DeferredDetails>
+ <DeferredDetails summary={<summary>First Aid &amp; Field Treatment</summary>}><FieldTreatmentDesk key={campaignId} campaignId={campaignId} entries={entries} onPending={treatmentPending}/></DeferredDetails>
  <DeferredDetails summary={<summary>Confirmed combat history</summary>}><CombatActionHistory campaignId={campaignId} active={active}/></DeferredDetails>
  <EncounterView campaign={{id:campaignId,crawlers:entries.filter(r=>r.number!==undefined).map(r=>({crawler:{id:r.id,name:r.name,ruleset:'tutorial-v1'}}))}} encounter={e} submitAction={encounter} local/>
  {e?.active&&e.mode==='mob'&&authoring&&<CustomAdversary version={e.version} save={save} pending={pending}/>}

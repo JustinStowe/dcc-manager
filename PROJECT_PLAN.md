@@ -80,6 +80,7 @@ part of the active milestone, rather than deferred work.
 | Dying & Recovery | Complete; user confirmed migration 037 applied and everything checks out on December 13, 2026; Con Mod countdown, recovery, GM reconciliation/corrections and private history |
 | Ongoing Damage & Condition Resolution | Complete; user confirmed migration 040 applied and everything checks out on December 14, 2026; reviewed Burned/Blood Trail, legacy reconciliation, free fatal-damage checks and atomic cleanup |
 | Rest & Resource Recovery | Complete; user confirmed migration 043 applied and everything checks out on December 14, 2026; reviewed rests/mending, usage/effect reconciliation, overlap protection and private history |
+| First Aid & Field Treatment | Implemented in 044; standard First Aid ranks 1–4, reviewed bandaging, atomic usage/marks/healing/cures and owner-filtered history; local checks passed, hosted migration/acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -405,30 +406,77 @@ December 14, 2026. This bounded milestone is complete by user report.
   confirmed installation and everything checks out on December 14, 2026. The
   detailed GM/player checklist remains in `Docs/REST_RECOVERY_SETUP.md`.
 
-## Recommended next milestone: First Aid & Field Treatment
+## First Aid & Field Treatment (044, December 14, 2026)
 
-Proposed; implementation has not started. Rest recovery and healer/patient usage
-limits are now available, but resolving a treatment still requires separate
-manual updates to Health, usage, marks and condition cures. A small reviewed
-treatment workflow would connect those existing systems and reduce missed or
-duplicated recovery during play.
+Implemented after the user accepted Rest & Resource Recovery. Reviewed the
+official core PDF in `SourceFiles` before coding, including visual inspection of
+printed pp. 60–61, 97, 169, 192 and 216. No new dependency, AI call or environment
+setting is required. Migration 043's existing usage remains authoritative.
 
-- Review the official `SourceFiles` rules first for First Aid checks, degrees of
-  success, treatment limits, advancement marks, injury upgrades and bandage use.
-  Begin with a bounded standard First Aid action and bandaging Blood Trail;
-  define the supported ranks only after verifying their exact rules.
-- Preview table-resolved checks, target Health/survival, healer/patient usage,
-  source costs and any supported condition cure before a separate GM confirmation.
-  Reuse the existing Health, rest-usage, condition and learned-ability engines;
-  keep unsupported upgrades and bespoke treatment bonuses explicit/manual.
-- Commit supported consequences together with version checks and safe-retry
-  receipts. Do not let an unknown or already-spent First Aid pair pass validation,
-  duplicate advancement marks, revive a recorded death or cure unrelated effects.
-- Preserve existing treatment history and reconciled usage from 043. Require
-  explicit review of legacy consumable classification and any unrecorded prior
-  treatment; never identify executable bandages solely by an inventory name or
-  retroactively heal/refill a saved crawler. Keep owner-filtered history and
-  immediate adventurer switching, with focused reads and rollback/retry tests.
+| Supported treatment | Automated consequences | Core printed page |
+| --- | --- | --- |
+| Standard learned First Aid, ranks 1–4 | Intelligence Unopposed check; 1/2/3 Health slots for standard/Amazing/critical success, capped at full; one healer/patient use per attempt; eligible advancement mark even on failure | 59–61, 169, 192 |
+| Bandage a reviewed Blood Trail | One reviewed consumable and one Action; end one selected active enrolled Blood Trail instance; no Health, Mana, First Aid usage or Skill mark | 86, 97, 216 |
+
+Natural 1 always fails; natural 20 is the highest single success degree. A total
+30 or more above Difficulty is still Amazing, not additional healing tiers.
+First Aid's default Unopposed Difficulty is 10 + twice the actor's recorded Floor;
+the GM can enter a reviewed Difficulty and table-resolved total. Source upgrades
+begin at rank 5, so higher ranks and injury treatments remain manual in this set.
+
+- [x] Add a deferred **First Aid & Field Treatment** desk under Combat &
+  Initiative. Select actor and patient, then explicitly load one compact pair.
+  No query on opening the desk or changing selections, no full catalog/party
+  record response, and no change to optimistic roster selection or record caching.
+- [x] Reuse saved 043 healer/patient usage. Missing, Unknown, spent or incompatible
+  limits cannot pass First Aid validation. Record one resolved treatment even on
+  failure, preserving the accepted patient-rest reset. Do not migrate, refill,
+  auto-register or infer historical usage; existing GM reconciliation remains
+  available in Rest & Resource Recovery.
+- [x] Preview Health/survival, usage, marks, bandage quantity, selected cure and
+  Action cost, then separately confirm. Reuse the public rest, learned-ability,
+  Health, inventory and condition commands inside one locked/versioned
+  transaction. Preserve existing marks and cap healing without Mana spending.
+  Receipt replay cannot repeat costs, healing or cures. Stale/modified previews
+  reject the entire transaction; uncertain acknowledgements keep the exact request.
+- [x] Require explicit GM bandage review, storing a definition fingerprint apart
+  from the item. Classification changes no quantity or benefits; names do not
+  enable automation. Only plain manual consumables without equipment bonuses are
+  eligible. Definition edits require review again; quantity/location changes do
+  not. A depleted stack disappears through the existing inventory engine.
+- [x] Successful First Aid may end one selected enrolled Blood Trail; failure
+  cures none. Bandaging also ends only one selected instance. Cures reuse 040's
+  review/definition checks and audit path. Other stacks, injuries and unsupported
+  conditions remain unchanged. The Taint blocks healing but not a separate cure.
+- [x] Allow self-treatment by living actors and received First Aid for reconciled
+  Dying patients; one healed slot ends Dying through 037's existing lifecycle.
+  Zero-Health actors, unreconciled patients and recorded deaths are rejected.
+  In combat, require both participants and the normal Mob crawler-action phase
+  or current PvP initiative group; bandages must be in the actor's Hotlist.
+  Interrupt healing, physical reach, remaining Actions and special sources stay
+  GM-adjudicated. No action counter or random roll is invented.
+- [x] Protect raw bandage bindings, receipts and reasons with GM-only RLS. Owners
+  get only their participant projection in the existing Combat log: patients
+  receive their Health/condition results; healers receive their item/mark results.
+  Another player's private vitals or inventory never appear in that projection.
+  Send targeted owner/GM HUD events and preserve existing focused invalidations.
+- [x] Pass full `npm run check`: **1,651 tests passed, five opt-in provider tests
+  skipped**, lint (zero errors, five existing warnings), application/Edge type
+  checks and production build. Pass a clean install through 044 and **all 35 SQL
+  suites**, including existing 040/043 regressions, Unknown/spent usage, degrees,
+  failure marks, received healing/Dying, Taint, Mob/PvP timing, item readiness,
+  stale previews and forced downstream-cure rollback after earlier costs/writes.
+- [x] Verify the saved-data 043 → 044 upgrade preserves counts and complete-row
+  hashes of **all 45 existing public tables**, including spent First Aid and
+  Unknown custom usage. New bindings/history stay empty. In a browser with actual
+  components and RPCs against disposable local data and fixed test authentication,
+  verify First Aid preview/commit, saved usage/marks/healing, one-stack cures,
+  bandage review without consumption, bandage use without healing, and filtered
+  history. Inspect Light/Dark rendering; no console errors captured. Concurrent
+  Health/sheet UI edits are preserved separately.
+- [ ] Apply `202612140044_field_treatment.sql` after 043 and complete hosted
+  GM/player authentication and Realtime acceptance using
+  `Docs/FIELD_TREATMENT_SETUP.md`.
 
 ## Syndicate GM Console Phase 4 (033, December 8, 2026)
 
@@ -1419,7 +1467,7 @@ manual checks; 008 live database, build, and browser checks remain pending.
 | 3. Complete crawler sheets | Human Tutorial entry, official stats/health/Mana/Favor/numbering first; remaining sheet sections afterward | Create and play a game-specific crawler using official rules | Human entry verified; full Core Race/Class selection and custom builds implemented in 019; broader starting-creation modes remain |
 | 4. Skills and spells | Catalogs, assignments, descriptions, usage rules | Manage crawler abilities during play | Learned abilities and self-effect links implemented; broader execution remains |
 | 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects, and templates implemented |
-| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions, Dying/recovery, reviewed Burned/Blood Trail cleanup and Rest & Resource Recovery complete; First Aid & Field Treatment recommended next; broader action coverage remains |
+| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions, Dying/recovery, reviewed Burned/Blood Trail cleanup and Rest & Resource Recovery complete; First Aid & Field Treatment implemented in 044 pending hosted acceptance; broader action coverage remains |
 | 7. Achievements, rewards, and progression | Awards, loot, history, controlled level-up | Award rewards and apply eligible progression | Advancement complete in 015; selection, verified evidence and modular System AI implemented in 019–020 pending hosted/browser acceptance; wider rewards remain |
 | 8. Release readiness | Usability, mobile layout, export/recovery, hosting, broader checks | Use the application reliably for regular sessions | Planned |
 

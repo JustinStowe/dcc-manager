@@ -29,7 +29,7 @@ export function RosterControlDialog({target,close}:{target:{kind:RosterControl;r
   if(!tutorial)return <SheetModal open title={`${crawler.name} · review required`} pending={false} onClose={close}><p>Review this prototype in Adventurer records before editing official vitals.</p><button type="button" onClick={close}>Close</button></SheetModal>;
   if(kind==='health'){
     const totals=loadoutTotals(loadout?.baseline??tutorial.profile.stats,inventory,loadout?.defenseBase??0);
-    return <HealthManager context={context} slots={crawler.currentSegments} constitution={tutorial.profile.stats.constitution.enhanced} dr={totals.dr} survival={sheet?.survival} defenses={sheet?.defenses??{}} initiallyOpen hideTrigger onDismiss={close} title={`${crawler.name} · Manage health`}/>;
+    return <HealthManager context={context} slots={crawler.currentSegments} constitution={tutorial.profile.stats.constitution.enhanced} dr={totals.dr} survival={sheet?.survival} defenses={sheet?.defenses??{}} isGm initiallyOpen hideTrigger onDismiss={close} title={`${crawler.name} · Manage health`}/>;
   }
   if(kind==='favor')return <FavorManager context={context} favor={tutorial.profile.favor} isGm initiallyOpen hideTrigger onDismiss={close} title={`${crawler.name} · Favor`}/>;
   return <SheetModal open title={`${crawler.name} · Effects & Conditions`} pending={false} onClose={close}><TrackedEffectsView embedded context={context} effects={sheet?.trackedEffects??[]} isGm={false}/><button type="button" onClick={close}>Close effects</button></SheetModal>;
