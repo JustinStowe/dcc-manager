@@ -1,0 +1,11 @@
+import {cookies} from 'next/headers';
+import {createClient} from '@/utils/supabase/server';
+import {conditionHistorySchema,conditionManagePreviewSchema,conditionSnapshotSchema,roundPreviewSchema,type ConditionManage,type ConditionManagePreview,type RoundCommand,type RoundPreview} from '@/domain/ongoing-conditions';
+export class ConditionError extends Error{constructor(readonly status:number,message:string){super(message);}}
+async function call(name:string,args:Record<string,unknown>){try{const db=createClient(await cookies()),{data,error}=await db.rpc(name,args);if(error){const status=error.code==='42501'?403:error.code==='40001'?409:['22023','22P02'].includes(error.code??'')?400:503;throw new ConditionError(status,status===403?'GM or owner access required.':status===409?'The encounter, effects or participants changed. Reload and review.':status===400?error.message:'Conditions unavailable. Check migration 040 or reconnect and retry the unchanged request.');}return data;}catch(e){if(e instanceof ConditionError)throw e;throw new ConditionError(503,'Confirmation unavailable. Reconnect and retry this exact request.');}}
+export async function readConditionSnapshot(game:string,crawlerId?:string){return conditionSnapshotSchema.parse(await call('dcc_condition_snapshot',{p_campaign_id:game,p_crawler_id:crawlerId??null}));}
+export async function previewCondition(game:string,command:ConditionManage){return conditionManagePreviewSchema.parse(await call('dcc_condition_preview',{p_campaign_id:game,p_command:command}));}
+export async function commitCondition(game:string,command:ConditionManage,preview:ConditionManagePreview){await call('dcc_condition_commit',{p_campaign_id:game,p_command:command,p_preview:preview,p_reviewed:true});}
+export async function previewRound(game:string,command:RoundCommand){return roundPreviewSchema.parse(await call('dcc_condition_round_preview',{p_campaign_id:game,p_command:command}));}
+export async function commitRound(game:string,command:RoundCommand,preview:RoundPreview){await call('dcc_condition_round_commit',{p_campaign_id:game,p_command:command,p_preview:preview,p_reviewed:true});}
+export async function readConditionHistory(game:string,before?:string){return conditionHistorySchema.parse(await call('dcc_condition_history',{p_campaign_id:game,p_before:before??null}));}

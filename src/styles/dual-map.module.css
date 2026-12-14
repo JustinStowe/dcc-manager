@@ -44,3 +44,45 @@
 
 .embedded { container-type: inline-size; }
 @container (max-width:760px) { .layout { grid-template-columns:minmax(0,1fr); } .layout > aside { border-inline-start:0; padding-inline-start:0; border-top:1px solid var(--border); } }
+
+/* Sector menu anchored to its tile; flips toward the map centre near edges. */
+.tileWrap { position: relative; min-width: 0; }
+.tileWrap > .tile { width: 100%; }
+.fullGrid .tile[data-selected='true'] { outline: 3px solid var(--primary); outline-offset: -3px; opacity: 1; }
+.sectorMenu { position: absolute; top: calc(100% + 2px); left: 0; z-index: 30; display: grid; gap: .25rem; min-width: 13.5rem; padding: .5rem; box-sizing: border-box; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: .5rem; box-shadow: 0 8px 24px var(--shadow-dialog); text-align: left; }
+.tileWrap[data-align='end'] .sectorMenu { left: auto; right: 0; }
+.tileWrap[data-valign='up'] .sectorMenu { top: auto; bottom: calc(100% + 2px); }
+.mapPanel .sectorMenu button { text-align: left; width: 100%; }
+.mapPanel .sectorMenu [aria-checked='true'] { border-color: var(--primary); background: var(--surface-selected); }
+.mapPanel .sectorMenu [aria-checked='true']::after { content: ' ✓'; }
+.sectorMenu p { margin: 0; font-size: .75rem; }
+.sectorMenuTitle { font: 700 .75rem/1.4 ui-monospace,monospace; color: var(--text-muted); padding-bottom: .25rem; border-bottom: 1px solid var(--border); }
+.sectorMenu [data-tag='saferoom']::before,.legend [data-legend='saferoom']::before { content: ''; display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .4rem; background: var(--primary); }
+.sectorMenu [data-tag='stairwell']::before,.legend [data-legend='stairwell']::before { content: ''; display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .4rem; background: var(--warning); }
+.sectorMenu [data-tag='boss']::before,.legend [data-legend='boss']::before { content: ''; display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .4rem; background: var(--danger); }
+
+/* Distinct, high-contrast tag badges on the full map and minimap. */
+.tile[data-tag='saferoom'] strong,.tile[data-tag='stairwell'] strong,.tile[data-tag='boss'] strong { padding: 0 .3rem; border-radius: .25rem; color: var(--primary-contrast); }
+.tile[data-tag='saferoom'] strong { background: var(--primary); }
+.tile[data-tag='stairwell'] strong { background: var(--warning); color: #111; }
+.tile[data-tag='boss'] strong { background: var(--danger); }
+.tile[data-tag='boss'] { border-color: var(--danger); }
+.miniCell[data-tag='saferoom'] { color: var(--primary); }
+.miniCell[data-tag='stairwell'] { color: var(--warning); }
+.miniCell[data-tag='boss'] { color: var(--danger); }
+.miniCell[data-terrain='wall'] { background: var(--border-strong); }
+.miniCell[data-out='true'] { visibility: hidden; }
+.miniGrid[data-size='3'] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.miniGrid[data-size='5'] { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.miniGrid[data-size='7'] { grid-template-columns: repeat(7,minmax(0,1fr)); }
+.miniGrid[data-size='9'] { grid-template-columns: repeat(9,minmax(0,1fr)); }
+.miniGrid[data-size='3'] .miniCell,.miniGrid[data-size='5'] .miniCell { height: 2rem; line-height: 2rem; font-size: .7rem; }
+
+/* GM legend: fogged vs explored at a glance. */
+.legend { display: flex; flex-wrap: wrap; gap: .4rem .9rem; font-size: .75rem; color: var(--text-muted); margin: .25rem 0 .5rem; }
+.legend [data-legend='fog']::before,.legend [data-legend='explored']::before { content: ''; display: inline-block; width: .8rem; height: .8rem; margin-right: .35rem; vertical-align: -.1rem; border: 1px solid var(--border-strong); border-radius: .15rem; background: var(--surface-soft); }
+.legend [data-legend='fog']::before { border-style: dashed; opacity: .65; background: var(--surface-inset); }
+
+/* Destructive map actions. */
+.mapPanel .danger { border-color: var(--danger); color: var(--danger); background: transparent; }
+.mapPanel .danger:hover:not(:disabled) { background: var(--danger-background); border-color: var(--danger); }

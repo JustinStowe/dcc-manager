@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { floorBlueprintSchema } from './floor-blueprint';
 import { entityKinds, mapPatchSchema, pinCategories, terrainTypes } from './map-copilot';
+import { layoutCellSchema } from './dungeon-layout';
+import { areaAround } from './map-visibility';
 
 export const RADAR_MARKERS = {
   room: { name: 'Room', symbol: 'R' },
@@ -62,6 +64,11 @@ export const mapCommandSchema = z.discriminatedUnion('operation', [
   z.strictObject({ operation: z.literal('entity-delete'), ...common, id: z.uuid() }),
   z.strictObject({ operation: z.literal('undo'), ...common }),
   z.strictObject({ operation: z.enum(['approve', 'discard']), ...common, id: z.uuid() }),
+  z.strictObject({ operation: z.literal('delete'), ...common, confirmationName: z.string().min(1).max(100) }),
+  z.strictObject({ operation: z.literal('layout'), floor: radarFloorSchema, version: z.uuid().nullable(), width: size, height: size, name: z.string().trim().min(1).max(100), party: z.strictObject(position),
+    cells: z.array(layoutCellSchema).max(1024), gmNotes: z.array(z.strictObject({ ...position, note: z.string().trim().min(1).max(1000) })).max(8) })
+    .refine(c => c.cells.every(p => p.x < c.width && p.y < c.height) && c.party.x < c.width && c.party.y < c.height && c.gmNotes.every(p => p.x < c.width && p.y < c.height), 'Layout exceeds the map size.')
+    .refine(c => new Set(c.cells.map(p => `${p.x}:${p.y}`)).size === c.cells.length, 'Layout repeats a cell.'),
 ]);
 export type MapCommand = z.infer<typeof mapCommandSchema>;
 export const pinCommandSchema = z.discriminatedUnion('operation', [
@@ -72,7 +79,7 @@ export const pinCommandSchema = z.discriminatedUnion('operation', [
 ]);
 export type PinCommand = z.infer<typeof pinCommandSchema>;
 export function partyPosition(snapshot: RadarSnapshot) { return snapshot.party ?? { x: Math.min(7, snapshot.size - 1), y: Math.min(7, snapshot.size - 1) }; }
-export function inMinimap(x: number, y: number, party: { x: number; y: number }) { return Math.abs(x - party.x) <= 4 && Math.abs(y - party.y) <= 4; }
+export function inMinimap(x: number, y: number, party: { x: number; y: number }, radius = 4) { return Math.abs(x - party.x) <= radius && Math.abs(y - party.y) <= radius; }
 export function optimisticFloorMap(snapshot: RadarSnapshot, command: MapCommand | PinCommand, layer: 'map' | 'pin'): RadarSnapshot {
   const next = structuredClone(snapshot);
   if (layer === 'pin') {
@@ -83,9 +90,19 @@ export function optimisticFloorMap(snapshot: RadarSnapshot, command: MapCommand 
     return next;
   }
   const c = command as MapCommand;
-  if (c.operation === 'move-party') next.party = { x: c.x, y: c.y };
-  if (c.operation === 'fog') { const current = next.cells.find(p => p.x === c.x && p.y === c.y); if (current) current.revealed = c.revealed; else next.cells.push({ x: c.x, y: c.y, revealed: c.revealed, marker: null }); }
-  if(c.operation==='fog-brush'){for(let x=Math.max(0,c.x-c.radius);x<=Math.min((next.width??next.size)-1,c.x+c.radius);x++)for(let y=Math.max(0,c.y-c.radius);y<=Math.min((next.height??next.size)-1,c.y+c.radius);y++){const cell=next.cells.find(p=>p.x===x&&p.y===y);if(cell)cell.revealed=c.revealed;else next.cells.push({x,y,revealed:c.revealed,marker:null});}}
+  const reveal = (x: number, y: number, revealed: boolean) => { const cell = next.cells.find(p => p.x === x && p.y === y); if (cell) cell.revealed = revealed; else next.cells.push({ x, y, revealed, marker: null }); };
+  // Mirrors dcc_private.map_reveal so the party's surroundings appear before the server round-trip.
+  if (c.operation === 'move-party') { next.party = { x: c.x, y: c.y }; for (const p of areaAround(c, snapshot.revealRadius ?? 2, next.width ?? next.size, next.height ?? next.size)) reveal(p.x, p.y, true); }
+  if (c.operation === 'radius') next.revealRadius = c.radius;
+  if (c.operation === 'terrain') { const cell = next.cells.find(p => p.x === c.x && p.y === c.y); const patch = { type: c.type, label: c.label, note: c.note, alwaysVisible: c.alwaysVisible, marker: null }; if (cell) Object.assign(cell, patch); else next.cells.push({ x: c.x, y: c.y, revealed: false, ...patch }); }
+  if (c.operation === 'layout') {
+    const custom = new Map(c.cells.map(p => [`${p.x}:${p.y}`, p]));
+    next.width = c.width; next.height = c.height; next.size = c.width; next.name = c.name; next.party = c.party;
+    next.cells = Array.from({ length: c.width * c.height }, (_, i) => { const x = i % c.width, y = Math.floor(i / c.width), p = custom.get(`${x}:${y}`); return { x, y, revealed: false, marker: null, type: p?.type ?? 'wall', label: p?.label ?? '', note: p?.note ?? '', alwaysVisible: false }; });
+  }
+  if (c.operation === 'fog') reveal(c.x, c.y, c.revealed);
+  if (c.operation === 'delete') Object.assign(next, { version: null, cells: [], entities: [], pins: [], stages: [], canUndo: false });
+  if(c.operation==='fog-brush'){for(const p of areaAround(c,c.radius,next.width??next.size,next.height??next.size))reveal(p.x,p.y,c.revealed);}
   if (c.operation === 'entity-delete') next.entities = next.entities?.filter(e => e.id !== c.id);
   if (c.operation === 'entity' && c.entity.id) next.entities = next.entities?.map(e => e.id === c.entity.id ? { ...c.entity, id: e.id } : e);
   return next;

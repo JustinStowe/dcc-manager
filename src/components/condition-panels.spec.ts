@@ -1,0 +1,18 @@
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {ConditionManagement} from './condition-management';
+import {ConditionRoundResolution} from './condition-round-resolution';
+import {conditionManagePreview,conditionRoundPreview,conditionSnapshot} from '@/test/condition-fixture';
+import {PG_IDS as I} from '@/test/progression-fixture';
+const h=vi.hoisted(()=>({values:[] as unknown[],cursor:0,load:vi.fn(),managePreview:vi.fn(),manageCommit:vi.fn(),roundPreview:vi.fn(),roundCommit:vi.fn()}));
+vi.mock('react',async original=>({...await original<typeof import('react')>(),useState(initial:unknown){const i=h.cursor++;if(!(i in h.values))h.values[i]=initial;return[h.values[i],(v:unknown)=>{h.values[i]=typeof v==='function'?(v as (o:unknown)=>unknown)(h.values[i]):v;}];},useRef(initial:unknown){const i=h.cursor++;if(!(i in h.values))h.values[i]={current:initial};return h.values[i];},useEffect(run:()=>unknown){run();}}));
+vi.mock('@/adapters/browser-conditions',()=>({loadConditions:h.load,requestConditionPreview:h.managePreview,requestConditionCommit:h.manageCommit,requestRoundPreview:h.roundPreview,requestRoundCommit:h.roundCommit}));
+vi.mock('@/controllers/live-edit-guard',()=>({announceFormSaved:vi.fn()}));
+type Node={type:unknown;props:Record<string,unknown>};function nodes(t:unknown):Node[]{if(Array.isArray(t))return t.flatMap(nodes);if(!t||typeof t!=='object'||!('props'in t))return[];const n=t as Node;return[n,...nodes(n.props.children)];}
+const pending=vi.fn();function render(round=false){h.cursor=0;return nodes(round?ConditionRoundResolution({campaignId:I.game,onPending:pending}):ConditionManagement({campaignId:I.game,entries:[{id:I.crawler,number:1,name:'Carl',floor:3,healthPercent:80}],onPending:pending}));}
+function button(t:Node[],text:string){return t.find(n=>n.type==='button'&&n.props.children===text)!;}
+async function click(n:Node){await(n.props.onClick as ()=>unknown)();}
+beforeEach(()=>{h.values=[];h.load.mockReset().mockResolvedValue(conditionSnapshot);h.managePreview.mockReset().mockResolvedValue(conditionManagePreview);h.roundPreview.mockReset().mockResolvedValue(conditionRoundPreview);h.manageCommit.mockReset();h.roundCommit.mockReset();vi.stubGlobal('document',new EventTarget());vi.stubGlobal('FormData',class{get(key:string){return {reason:'GM reviewed source and immunities.',eligibility:'on',other:'on'}[key as 'reason']??null;}});});
+afterEach(()=>vi.unstubAllGlobals());
+it('performs no condition/round reads on mount',()=>{render();h.values=[];render(true);expect(h.load).not.toHaveBeenCalled();});
+it('loads only the explicitly selected crawler for reconciliation',async()=>{const tree=render();(tree.find(n=>n.type==='select')!.props.onChange as (e:unknown)=>void)({target:{value:I.crawler}});await click(button(render(),'Load / refresh target effects'));expect(h.load).toHaveBeenCalledWith(I.game,I.crawler,expect.any(AbortSignal));expect(h.manageCommit).not.toHaveBeenCalled();});
+it('loads one compact round and requires review without committing on preview',async()=>{await click(button(render(true),'Load / refresh round for review'));let tree=render(true);const die=tree.find(n=>n.type==='input'&&String(n.props['aria-label']).includes('damage die'))!;(die.props.onChange as (e:unknown)=>void)({currentTarget:{value:'1',dataset:{key:`${I.crawler}:damage:burned`,field:'die'}}});tree=render(true);await(tree.find(n=>n.type==='form')!.props.onSubmit as (e:unknown)=>Promise<void>)({preventDefault(){},currentTarget:{}});expect(h.roundPreview).toHaveBeenCalledTimes(1);expect(h.roundCommit).not.toHaveBeenCalled();expect(h.roundPreview.mock.calls[0][1]).toMatchObject({versions:{[I.crawler]:I.version},reviewedOtherEffects:true});});

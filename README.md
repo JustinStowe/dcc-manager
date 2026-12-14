@@ -501,7 +501,10 @@ standard-array or saved server-rolled stats, eight background Skills, two combat
 Skills, Heal, story notes, and starting gear notes. Story notes and starting gear
 can be picked from the rulebook tables (Tables 22–24 and the four example kits)
 or written as a custom answer. Players own one crawler per game; the GM may
-create any number of GM-owned crawlers (migration 034). Crawler Numbers are generated
+create any number of GM-owned crawlers (migration 034). In Prep, the GM can
+permanently remove any crawler in their game from its Adventurer record after
+typing its exact name (migrations 038–039); crawlers still in an encounter must be
+removed from it first, and pending dispatch drafts stop targeting them. Crawler Numbers are generated
 per campaign. The official tracker uses ten slots, Enhanced-stat modifiers,
 Mana, AI Favor, and atomic Heal. The GM edits existing stats and awards Favor.
 
@@ -676,8 +679,29 @@ workspace tabs remain the approved later phases. See
 Apply missing migrations **026 → 027 → 028** in order. Open **Map** in the HUD,
 click the live minimap, or press **M**. The existing sheet, HUD and Light/Dark
 modes remain in place. New sectors default to 16×16 tiles at 330 ft/tile;
-existing maps retain their dimensions. The centered 9×9 minimap has a ¼-mile
-radius, compass, colored entity pips and nearby shared pins.
+existing maps retain their dimensions. The minimap is centered on the party and
+its radius is the GM's **Minimap & auto-reveal radius** (1–4 tiles; see 041
+below), with a compass, colored entity pips and nearby shared pins.
+
+**Sector quick actions, dungeon generator and fog hygiene (041).** In Inspect
+mode, the GM clicks any sector to open a menu anchored to it: Tag as Safe Room /
+Stairwell / Boss Room, Clear tag (Prep only), Reveal / Hide sector, and Move
+party here, which auto-reveals the same radius around the destination. Fogged
+sectors appear dashed and dimmed for the GM; players never receive unexplored
+cells, their tags, or pins on re-fogged cells (server snapshot and RLS).
+**Generate dungeon…** (Prep) sends a short GM description to
+`POST /api/maps/generate`; the System returns a strict, Zod-validated structure
+(sectors, connections, points of interest) that is laid out locally, previewed,
+and optionally **Reshuffled** without another AI call. **Save to floor** replaces
+the floor's terrain in one undoable edit, every sector fogged; entities and pins
+are kept and GM-only points of interest become private GM notes. It shares the
+floor AI allowance (one draft per minute, daily cap, cached drafts).
+
+**Delete floor map (042).** In Prep, **Delete floor map…** permanently removes
+the current floor's map after typing its exact name: terrain, fog, tags, party
+position, entities, shared pins, staged AI patches, private GM notes and undo
+history for that floor. Crawlers, encounters and AI usage records are untouched.
+It cannot be undone.
 
 GMs move the party with tile clicks or 330-ft steps, control fog/terrain and
 entity stealth, and undo recent map changes. Players receive explored terrain,

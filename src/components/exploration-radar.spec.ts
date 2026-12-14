@@ -5,6 +5,7 @@ import { GmAiCopilotPanel } from './gm-ai-copilot';
 import { MapPinEditor } from './shared-map-pins';
 import { LiveMinimap } from './live-minimap';
 import { SheetModal } from './sheet-modal';
+import { SectorMenu } from './sector-menu';
 import { radarFixture } from '@/test/exploration-fixture';
 import { PG_IDS as I } from '@/test/progression-fixture';
 const shared = vi.hoisted(() => ({ state: [] as unknown[], cursor: 0, snapshot: null as unknown, mutate: vi.fn(), refresh: vi.fn() }));
@@ -31,3 +32,22 @@ describe('dual-scale map views', () => {
   it('keeps optimistic/server error handling in the shared hook instead of granting player writes', async () => { const tree = render(); const canvas = tree.find(n => n.type === FloorMapCanvas)!; await (canvas.props.select as (p: unknown) => unknown)({ x: 0, y: 0 }); expect(shared.mutate).not.toHaveBeenCalled(); });
 });
 
+describe('GM sector menu wiring', () => {
+  it('anchors quick actions to the clicked sector and saves the chosen tag through the map hook', async () => {
+    let tree = render();
+    await (tree.find(n => n.type === FloorMapCanvas)!.props.select as (p: unknown) => unknown)({ x: 2, y: 1 });
+    tree = render();
+    const canvas = tree.find(n => n.type === FloorMapCanvas)!, menu = canvas.props.menu as Node;
+    expect(canvas.props.selected).toEqual({ x: 2, y: 1 });
+    expect(menu.type).toBe(SectorMenu);
+    expect(await (menu.props.onAction as (a: string) => Promise<boolean>)('boss')).toBe(true);
+    expect(shared.mutate).toHaveBeenCalledWith(expect.objectContaining({ operation: 'terrain', floor: 3, version: I.version, x: 2, y: 1, type: 'boss', alwaysVisible: false }));
+  });
+  it('gives players no sector menu', async () => {
+    shared.snapshot = radarFixture(false);
+    let tree = render(false);
+    await (tree.find(n => n.type === FloorMapCanvas)!.props.select as (p: unknown) => unknown)({ x: 0, y: 0 });
+    tree = render(false);
+    expect(tree.find(n => n.type === FloorMapCanvas)!.props.menu).toBeNull();
+  });
+});

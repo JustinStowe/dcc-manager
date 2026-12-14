@@ -77,6 +77,8 @@ part of the active milestone, rather than deferred work.
 | Syndicate GM Console Phase 3 | Complete; user confirmed migration 032 applied and everything checks out |
 | Syndicate GM Console Phase 4 | Complete; user confirmed migration 033 applied and everything checks out on December 13, 2026 |
 | Combat Actions & Targeted Effects | Complete; user confirmed migration 035 applied and everything checks out on December 13, 2026; four bounded official actions with atomic costs/marks/health/effects and private history |
+| Dying & Recovery | Complete; user confirmed migration 037 applied and everything checks out on December 13, 2026; Con Mod countdown, recovery, GM reconciliation/corrections and private history |
+| Ongoing Damage & Condition Resolution | Implemented in 040; reviewed Burned/Blood Trail, legacy reconciliation, free fatal-damage checks and atomic cleanup; condition/SQL checks pass, latest full rerun has six unrelated radar failures; hosted acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -160,11 +162,13 @@ December 13, 2026. This bounded milestone is complete by user report.
   detailed GM/player checklist remains in `Docs/COMBAT_ACTIONS_SETUP.md`.
 
 GM adjudication remains explicit for action counts, Advantage, escape/Intervene,
-special failures, Favor awards, Dying timers/damage to Dying targets, NPC status
+special failures, Favor awards, NPC status
 conditions, higher-rank upgrades and modified/linked-effect abilities. Existing
 Health/effect controls remain available for those cases. Rootfoot never assumes
 Favored eligibility from a class name. Concurrent multiple-crawler (034) and
 reward-generator work is preserved separately.
+Dying timers and further damage to reconciled Dying targets are subsequently
+implemented in 037 below.
 
 Verification follow-up, December 13, 2026: the previous reward-test type error is
 resolved. On inspection, `src/services/reward-ai-commands.spec.ts` already typed
@@ -179,27 +183,157 @@ this milestone. `git diff HEAD --check` passed, and hashes of the five initially
 modified unrelated source/README files still match the starting worktree.
 See `Docs/COMBAT_ACTIONS_SETUP.md` for installation, source decisions and acceptance.
 
-## Recommended next milestone: Dying & Recovery
+## Dying & Recovery (037, December 13, 2026)
 
-Proposed; implementation has not started. Supported actions now resolve ordinary
-combat, but Dying-round countdowns and damage to Dying targets still require
-manual tracking. Closing that gap would let the GM manage the consequences of
-reaching zero Health within the same encounter workflow.
+The user requested implementation after accepting Combat Actions & Targeted
+Effects. The official core PDF in `SourceFiles` was reviewed first, including
+visual inspection of printed pp. 94 and 97. No new AI call or dependency is added.
+The user confirmed migration 037 is applied and everything checks out on
+December 13, 2026. This milestone is complete by user report.
 
-- Review the official `SourceFiles` rules first: entering Dying, countdown timing,
-  further damage, healing/recovery and any death or revival exceptions. Confirm
-  which cases can be automated before choosing a small supported set.
-- Add explicit, versioned Dying state linked to the existing Health/effect and
-  encounter systems. Preview relevant consequences before GM confirmation and
-  keep exceptional rulings manual.
-- Advance eligible countdowns exactly once at the official round boundary,
-  integrated with existing cleanup and safe-retry receipts. Preserve the current
-  Mob/PvP timing and combat action transaction boundaries.
-- Show the current state and recovery events in the existing roster, owner HUD
-  and filtered combat history without slowing adventurer switching.
-- Reconcile existing zero-Health crawlers through GM review; never invent elapsed
-  rounds or retroactively mark a saved crawler dead. Verify simultaneous damage,
-  healing, repeated cleanup and reconnects before hosted acceptance.
+Rules decisions: p. 94's prose says Constitution, while p. 86 and the explicit
+Dying table on p. 97 both specify **Constitution Modifier**. Use Con Mod from the
+saved Enhanced Constitution when Health first drops to zero; later stat changes
+do not reset that episode. One received Health slot ends Dying before death.
+Each subsequent positive post-defense damage event removes one round, even
+below a Health slot threshold; zero damage after DR/resistance/immunity does not.
+This damage interpretation and special exceptions remain reviewable through an
+explicit GM correction. The initial lethal hit starts the clock without also
+subtracting a round for overflow damage.
+
+- [x] Add nullable, versioned survival state without updating existing rows.
+  Existing official zero-Health crawlers read **GM review required**, with no
+  fabricated remaining time, death, Health change or effect reset.
+- [x] Add **Manage Dying & Recovery** to the selected GM record and a deferred
+  **Dying & Recovery** desk in Combat & Initiative. A GM reconciles known remaining
+  rounds (up to current Con Mod) or explicitly records a prior death. Separate
+  preview, confirmation and a private reason are required. Exceptional corrections
+  can restore reviewed Health or adjust a countdown; ordinary healing cannot
+  resurrect a recorded death.
+- [x] Capture new Dying episodes through the shared Health lifecycle, including
+  damage from existing controls and supported combat actions. Further damage is
+  one tick per hit, not one tick per damage portion. Older Tutorial/loadout damage
+  entry points follow the same lifecycle rather than bypassing the clock.
+- [x] Advance reconciled encounter participants once when Mob cleanup completes
+  or the final optional PvP initiative group wraps. Generic effect ticks do not
+  tick survival. Round receipts and encounter versions prevent duplicates.
+  Unknown legacy state is skipped; ending an encounter neither heals nor clears
+  Dying. Outside encounters, the GM can confirm one elapsed round manually.
+- [x] Reuse the existing Health modal for received healing and show countdown
+  consequences in damage/combat previews. One or more restored slots clears
+  Dying. Recognized active **The Taint** blocks ordinary healing (p. 97).
+  Self-casting/Hotlist use at zero Health remains blocked by existing rules.
+- [x] Show distinct review/Dying/dead status in GM roster cards, records and the
+  owner HUD. Add owner-filtered survival transitions beside the existing Combat
+  log. Raw receipts/private GM reasons remain GM-only through RLS; owners see only
+  their own transitions. Status notifications go only to the owner and GM.
+- [x] Preserve immediate roster selection, focused record caching and private
+  roster invalidations. The new desk fetches one record only on explicit load;
+  paginated histories share a bounded, active/visible-only reader. No per-selection
+  game fetch, URL navigation or new bulk crawler-record read is introduced.
+- [x] Pass the full `npm run check`: **1,537 tests passed, five opt-in provider
+  tests skipped**, lint (zero errors, five existing warnings), application/Edge
+  type checks and production build. Pass a fresh installation through 037 and
+  **all 32 SQL suites**, including permissions, exact retries, stale target/Mana
+  rollback, ordinary/legacy damage, recovery, terminal death and Mob/PvP timing.
+- [x] Verify the saved-data 036 → 037 upgrade preserves counts and complete-row
+  hashes of all **38 existing public tables** (excluding only the added nullable
+  column). Existing zero Health stays unreconciled and the new log stays empty.
+  Verify actual reconciliation, manual round steps, death and exceptional GM
+  recovery in a browser using the actual components/RPCs with disposable local
+  fixtures; inspect Light/Dark dialogs and a narrow view. Hosted auth/Realtime
+  acceptance is separate. No hosted database or provider account was used.
+- [x] Apply `202612130037_dying_recovery.sql` and accept the milestone; user
+  confirmed installation and everything checks out on December 13, 2026. The
+  detailed GM/player checklist remains in `Docs/DYING_RECOVERY_SETUP.md`.
+
+In-world Action, movement, speech and HUD restrictions are surfaced for GM
+adjudication; out-of-character record/chat tools are not globally locked. Special
+gear (for example Bernie Boots, p. 217), bespoke survival abilities, revival,
+resting remain manual. Reviewed Burned/Blood Trail resolution is subsequently
+implemented in 040 below. Existing generic
+Dying effect tags are not silently deleted or treated as a second countdown.
+Unrelated reward-generator, multiple-crawler and concurrent console changes are
+preserved.
+
+## Ongoing Damage & Condition Resolution (040, December 13, 2026)
+
+Implemented after the user accepted Dying & Recovery. Reviewed the official core
+PDF in `SourceFiles` first, including visual inspection of printed pp. 86, 96 and
+97. This bounded milestone connects tracked effects, typed defenses, Health and
+the accepted survival lifecycle. Hosted installation and GM/player acceptance
+remain pending; no hosted database or AI provider was used.
+
+| Supported condition | Official damage and ending | Core printed page |
+| --- | --- | --- |
+| Burned | Non-stacking 1d10 + Floor Fire at round end; ends with combat or after five game minutes; Action plus a resolved Dexterity check can extinguish it | 96–97 |
+| Blood Trail | Stackable 1d6 + Floor at round end; bandage or First Aid cures it | 96–97 |
+
+Both bypass DR while retaining applicable typed defenses. Blood Trail has no
+specified damage type, so this implementation treats it as untyped. Before a
+Debuff would drop a living crawler to zero Health, require the free Constitution
+Stat Check vs. **10 + Floor** (p. 96). Success ends that Debuff and avoids its
+damage; blank check fields never assume failure. Natural 1/20 follow the existing
+Stat Check rules. Each Blood Trail stack is a separate damage event and rescue.
+
+- [x] Add a deferred **Ongoing conditions & reviewed cleanup** desk inside Combat
+  & Initiative. Load one selected target for management, or a compact current
+  participant snapshot for cleanup, only on explicit request. Preserve instant
+  roster selection, focused record caching, retained tabs and existing modals;
+  no selection-triggered navigation, inventory/catalog fetch or new polling loop.
+- [x] Add/classify/cure through separate preview and confirmation with a private
+  GM reason and eligibility review. Existing effects stay unreviewed until a GM
+  enrolls them; names alone never execute damage. No backfill, retroactive damage
+  or existing row rewrite. Definitions with bespoke stat/defense changes or
+  numeric durations stay manual until reviewed in the existing editor; saved
+  benefits are never stripped. Definition edits require classification again.
+- [x] Preview GM-entered dice, post-defense damage, Health, Dying, Mana clamping
+  and duration expiry. Permit the most beneficial order under p. 86 by reordering
+  individual hits, the single Dying tick and generic duration expiry. Resolve
+  unsupported healing/Regeneration at the table first, then reload fresh state.
+- [x] Apply the complete Mob-cleanup/final-PvP-group boundary in one locked,
+  versioned transaction. Reuse the existing Health/survival/effect engines and
+  private round receipts; prevent duplicate damage, duration or Dying ticks.
+  Reject stale or modified previews with complete rollback. Uncertain client
+  acknowledgements retain the exact frozen request for safe retry.
+- [x] End reviewed Burned when combat ends, optionally in the round transaction;
+  Blood Trail persists until cured. GM-confirmed five-minute expiry uses game
+  time, never wall-clock guesses. Record resolved Dexterity, bandage, First Aid
+  or explicit GM cures for the selected instance; source Actions, healing, marks,
+  skill limits and consumable costs remain separately adjudicated. Removal of a
+  participant with active enrolled Burned requires cure or manual classification.
+- [x] Protect bindings, private reasons and receipts with GM-only RLS. Expose
+  bounded owner-filtered history beside the Combat log and send targeted HUD
+  results only to the owner/GM. Players cannot submit condition mutations or
+  receive other owners' private condition records.
+- [x] Pass the full `npm run check`: **1,578 tests passed, five opt-in provider
+  tests skipped**, lint (zero errors, five existing warnings), application/Edge
+  type checks and production build. Pass a fresh local install through 040 and
+  **all 33 SQL suites**, including stacking, DR bypass, Fire immunity/resistance,
+  fatal saves, Dying, PvP, expiry order, permissions, retries and stale rollback.
+- [x] Verify saved-data upgrade preserves complete-row hashes and counts across
+  **all 39 existing public tables**; new condition bindings/history remain empty.
+  In a browser, use actual components and real RPCs with disposable local data
+  and a fixed test-authentication bridge to verify reconciliation, Blood Trail
+  creation, missing-save rejection, reviewed cleanup, combat-end Burned expiry
+  and history. Inspect Light/Dark rendering; no browser errors were captured.
+- Verification follow-up: a later full rerun during concurrent map work reports
+  **1,587 passed, six failed, five skipped**. All six failures are in the existing
+  `src/components/exploration-radar.spec.ts`: its React mock lacks `useCallback`
+  newly used by the concurrently edited `dual-scale-map.tsx`. Those unrelated
+  files are preserved. Separately rerun lint, application/Edge type checks and
+  production build all pass, as do all 26 focused condition tests and
+  `git diff HEAD --check`; the latest full check is not entirely green.
+- [ ] Apply `202612130040_ongoing_conditions.sql` in order after 039, then complete
+  hosted GM/owner/other-player and Realtime acceptance using
+  `Docs/ONGOING_CONDITIONS_SETUP.md`.
+
+Scope: official crawler participants, including GM-owned crawlers. NPC conditions,
+other Debuffs, out-of-combat damage timing, condition-specific immunities and
+bespoke resistance rules remain GM-adjudicated. A cure affects one selected Blood
+Trail instance; the GM verifies resource use and how many instances a treatment
+covers. No new dependency, environment setting, AI call or automatic die roll.
+Unrelated README, crawler-removal and concurrent dungeon/map work is preserved.
 
 ## Syndicate GM Console Phase 4 (033, December 8, 2026)
 
@@ -1190,7 +1324,7 @@ manual checks; 008 live database, build, and browser checks remain pending.
 | 3. Complete crawler sheets | Human Tutorial entry, official stats/health/Mana/Favor/numbering first; remaining sheet sections afterward | Create and play a game-specific crawler using official rules | Human entry verified; full Core Race/Class selection and custom builds implemented in 019; broader starting-creation modes remain |
 | 4. Skills and spells | Catalogs, assignments, descriptions, usage rules | Manage crawler abilities during play | Learned abilities and self-effect links implemented; broader execution remains |
 | 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects, and templates implemented |
-| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions complete; Dying/recovery recommended next, followed by broader action coverage |
+| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions and Dying/recovery complete; reviewed Burned/Blood Trail cleanup implemented in 040 pending hosted acceptance; broader action coverage remains |
 | 7. Achievements, rewards, and progression | Awards, loot, history, controlled level-up | Award rewards and apply eligible progression | Advancement complete in 015; selection, verified evidence and modular System AI implemented in 019–020 pending hosted/browser acceptance; wider rewards remain |
 | 8. Release readiness | Usability, mobile layout, export/recovery, hosting, broader checks | Use the application reliably for regular sessions | Planned |
 
@@ -1268,8 +1402,9 @@ Remaining before marking the update verified:
 See TUTORIAL_SETUP.md and TUTORIAL_RULES.md. Starting gear is currently notes;
 consumable quantities now have explicit inventory tracking. Attack execution and
 automatic potion effects remain future work.
-Animal entry, Third Floor starting creation, catalogs from additional books, portraits, rests,
-Dying-round countdowns, and broader progression remain future tasks. GM-controlled
+Animal entry, Third Floor starting creation, catalogs from additional books,
+portraits, rests and broader progression remain future work. Dying-round
+countdowns are implemented in 037. GM-controlled
 level advancement is implemented in 015; tracked effects and typed defenses have
 their own later milestones above.
 
