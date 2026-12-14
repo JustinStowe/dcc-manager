@@ -23,6 +23,15 @@ it.runIf(process.env.DCC_RUN_LIVE_AI==='1')('validates real Groq recommendations
  for(const row of result.value.recommendations){expect(row.commentary.length).toBeLessThanOrEqual(500);expect(row.reason.length).toBeLessThanOrEqual(400);}
 },60000);
 
+it.runIf(process.env.DCC_RUN_LIVE_AI==='1')('drafts a real strict-schema achievement and loot box decision from a synthetic event',async()=>{
+ process.loadEnvFile('.env.local');
+ const{progressionFixture,PG_IDS}=await import('@/test/progression-fixture');const{executeRewardAi}=await import('@/services/reward-ai-commands');const{rewardGenerationResultSchema}=await import('./schemas/reward-generator');
+ const usage={reserve:async()=>({id:'synthetic-lease'}),finish:async()=>{}};
+ const result=await executeRewardAi(progressionFixture().campaign!,PG_IDS.gm,{campaignId:PG_IDS.game,floor:2,event:'Synthetic test: a crawler defeated a boss using only a crowbar.',variant:0},createGroqClient,usage,systemAiModel());
+ expect(rewardGenerationResultSchema.safeParse(result).success).toBe(true);expect(result.achievement.floor).toBe(2);
+ console.info('[live reward draft]',JSON.stringify({title:result.achievement.title,tier:result.achievementTier,significance:result.significance,box:result.lootBox&&{name:result.lootBox.name,tier:result.lootBox.tier,items:result.lootBox.items.map(i=>`${i.quantity}× ${i.name} (${i.kind}/${i.gearSlot})`)}}));
+},60000);
+
 it.runIf(process.env.DCC_RUN_LIVE_SELECTION_AI==='1')('validates combined live Groq Race and Class matches using synthetic story data',async()=>{
  process.loadEnvFile('.env.local');
  const{progressionFixture,PG_IDS}=await import('@/test/progression-fixture');const{executeSystemAi}=await import('@/services/system-ai-commands');const{selectionSuggestionsSchema}=await import('./schemas/floor-three');

@@ -19,6 +19,17 @@ The configured model must support strict JSON-schema responses. There is no
 silent model or paid-tier fallback. The existing local environment file was not
 changed. `.env.example` contains names and empty placeholders, not credentials.
 Manual selection works independently of Groq availability.
+
+**AI reward generator (migration 036).** In the GM console (Prep), Dispatch →
+Achievement / box → **Generate with System AI…** opens a modal. Describe an event;
+the System drafts an achievement (title, description, rarity guidance) and decides
+whether a loot box is warranted (1–3 flavor items, no mechanics, or none). The
+strict JSON draft maps onto the existing achievement/box award models and opens in
+the normal editable award form; Regenerate asks for a different take. Nothing is
+saved until the GM awards it through the existing stage/send dispatch. Achievement
+cards do not store a tier, so rarity is review guidance only. Limits: one draft per
+game every 15 seconds, 40 per game per day, and Groq cooldowns are honored.
+`GROQ_REWARD_MODEL` optionally overrides `GROQ_MODEL`.
 The standard development/start commands and opt-in provider test use Node's
 system certificate store so the verified Windows connection works without
 disabling TLS certificate checks.
@@ -489,7 +500,8 @@ The current creation form supports Level 1 Human crawlers with identity,
 standard-array or saved server-rolled stats, eight background Skills, two combat
 Skills, Heal, story notes, and starting gear notes. Story notes and starting gear
 can be picked from the rulebook tables (Tables 22–24 and the four example kits)
-or written as a custom answer. Crawler Numbers are generated
+or written as a custom answer. Players own one crawler per game; the GM may
+create any number of GM-owned crawlers (migration 034). Crawler Numbers are generated
 per campaign. The official tracker uses ten slots, Enhanced-stat modifiers,
 Mana, AI Favor, and atomic Heal. The GM edits existing stats and awards Favor.
 

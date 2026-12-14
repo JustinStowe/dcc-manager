@@ -1,0 +1,6 @@
+import {combatPreviewSchema,combatHistorySchema,type CombatCommand,type CombatPreview} from '@/domain/combat-actions';
+export class CombatRequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
+async function post(game:string,body:unknown){const r=await fetch(`/api/campaigns/${game}/combat-actions`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw new CombatRequestError(data.error??'Combat action rejected.',r.status);return data;}
+export async function requestCombatPreview(game:string,command:CombatCommand){return combatPreviewSchema.parse((await post(game,{operation:'preview',command})).preview);}
+export async function requestCombatCommit(game:string,command:CombatCommand,preview:CombatPreview){await post(game,{operation:'commit',command,preview,reviewed:true});}
+export async function requestCombatHistory(game:string,before?:string,signal?:AbortSignal){const r=await fetch(`/api/campaigns/${game}/combat-actions${before?`?before=${before}`:''}`,{credentials:'same-origin',cache:'no-store',signal});const data=await r.json();if(!r.ok)throw new CombatRequestError(data.error??'Combat history unavailable.',r.status);return combatHistorySchema.parse(data);}

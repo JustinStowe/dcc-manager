@@ -72,7 +72,7 @@ export async function executeCampaignCommand(
       constitution: integer(form, 'constitution'),
     }).crawlers.at(-1);
     if (!candidate) throw new Error('Unable to create crawler.');
-    if (campaign.crawlers.some((entry) => entry.ownerUserId === ownerUserId)) {
+    if (ownerUserId !== campaign.gmUserId && campaign.crawlers.some((entry) => entry.ownerUserId === ownerUserId)) {
       throw new RangeError('This account already has a campaign crawler.');
     }
     await port.createCrawler({

@@ -41,7 +41,7 @@ export async function executeTutorialCommand(workspace: CampaignWorkspace, form:
       if (!previous || previous.crawler.ruleset === 'tutorial-v1' || workspace.versions[convertId] !== version) throw new Error('Prototype changed. Refresh before converting.');
       slots = number(form, 'remainingSlots', 0, 10);
       if (previous.crawler.currentSegments === 0 && slots !== 0) throw new RangeError('Zero health must remain zero during conversion.');
-    } else if (campaign.crawlers.some((entry) => entry.ownerUserId === ownerId)) throw new Error('This account already has a crawler in this game.');
+    } else if (ownerId !== campaign.gmUserId && campaign.crawlers.some((entry) => entry.ownerUserId === ownerId)) throw new Error('This account already has a crawler in this game.');
     const rawRoll = form.get('rollId');
     const rollId = typeof rawRoll === 'string' && rawRoll ? requireUuid(rawRoll) : null;
     if (profile.method === 'rolled' && !rollId) throw new Error('Roll or recover your stats on the server first.');

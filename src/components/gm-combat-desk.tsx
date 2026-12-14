@@ -1,5 +1,8 @@
 'use client';
 import { memo,useState,type FormEvent,type MouseEvent } from 'react';
+import {CombatActionPanel} from './combat-action-panel';
+import {CombatActionHistory} from './combat-action-history';
+import {DeferredDetails} from './deferred-details';
 import { EncounterView } from '@/views/encounter-view';
 import { SYNDICATE_TAGS,type GmWorkspaceSnapshot,type WorkspaceCommand } from '@/domain/gm-workspace';
 import { getCreature } from '@/domain/creature-catalog';
@@ -11,12 +14,16 @@ import { SafeRoomAward } from './safe-room-award';
 import { useDispatchRequest } from './gm-dispatch-composer';
 import type { WorkspaceSave } from './gm-loot-forge';
 import type { RosterControl } from './roster-quick-controls';
-function CombatDesk({campaignId,floor,entries,snapshot,authoring,pending,save,onControl}:{campaignId:string;floor:number;entries:readonly GmRosterEntry[];snapshot:GmWorkspaceSnapshot;authoring:boolean;pending:boolean;save:WorkspaceSave;onControl(entry:GmRosterEntry,kind:RosterControl):void}){
+function ignorePending(){}
+function CombatDesk({campaignId,floor,entries,snapshot,authoring,pending,save,onControl,onActionPending,active=false}:{campaignId:string;floor:number;entries:readonly GmRosterEntry[];snapshot:GmWorkspaceSnapshot;authoring:boolean;pending:boolean;save:WorkspaceSave;onActionPending?(value:boolean):void;active?:boolean;onControl(entry:GmRosterEntry,kind:RosterControl):void}){
  const e=snapshot.encounter;
+ const actionPending=onActionPending??ignorePending;
  async function encounter(_previous:CampaignFormState,form:FormData):Promise<CampaignFormState>{const value=(k:string)=>form.get(k)?String(form.get(k)):null;const command:WorkspaceCommand={operation:'encounter',action:value('operation') as Extract<WorkspaceCommand,{operation:'encounter'}>['action'],version:value('version')??e?.version??null,participantId:value('participantId'),participantIds:value('operation')==='add-crawler'?form.getAll('participantId').map(String):null,catalogId:value('catalogId'),health:value('healthSlots')===null?null:Number(value('healthSlots')),initiative:value('initiative')===null?null:Number(value('initiative')),mode:value('mode') as 'mob'|'pvp'|null,confirmed:value('confirmed')==='yes'};const ok=await save(command);return ok?{error:null,notice:'Encounter saved.'}:{error:'Encounter was not saved. Review the workspace notice and refresh before retrying.',notice:null};}
  function health(event:MouseEvent<HTMLButtonElement>){const target=entries.find(e=>e.id===event.currentTarget.dataset.id);if(target)onControl(target,'health');}
  return <section aria-label="Combat and Initiative workspace"><h2>Combat &amp; Initiative</h2><p>Official Mob phases and optional PvP initiative use the existing tracker. HP is tracked in Health Bar slots; DR remains a reviewed reference for adjudication.</p>
  {e?.active&&<><div>{e.participants.filter(p=>p.kind==='crawler').map(p=>{const row=entries.find(r=>r.id===p.id);return <button type="button" key={p.id} data-id={p.id} onClick={health} disabled={!row||pending}>{p.name} · HP {row?.healthPercent??'?'}% · Mana {row?.mana??'?'} · existing Health controls</button>;})}</div>{e.participants.filter(p=>p.kind==='monster').map(p=><AdversarySetting floor={floor} key={p.id} entry={p} encounterId={e.id} setting={snapshot.combat.find(s=>s.participantId===p.id)} entries={entries} authoring={authoring} pending={pending} save={save}/>)}</>}
+ {e?.active&&<DeferredDetails summary={<summary>Resolve a supported action</summary>}><CombatActionPanel campaignId={campaignId} encounter={e} entries={entries} onPending={actionPending}/></DeferredDetails>}
+ <DeferredDetails summary={<summary>Confirmed combat history</summary>}><CombatActionHistory campaignId={campaignId} active={active}/></DeferredDetails>
  <EncounterView campaign={{id:campaignId,crawlers:entries.filter(r=>r.number!==undefined).map(r=>({crawler:{id:r.id,name:r.name,ruleset:'tutorial-v1'}}))}} encounter={e} submitAction={encounter} local/>
  {e?.active&&e.mode==='mob'&&authoring&&<CustomAdversary version={e.version} save={save} pending={pending}/>}
  </section>;

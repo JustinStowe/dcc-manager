@@ -7,7 +7,7 @@ import { AbilityTable } from '@/components/ability-table';
 import { SheetSection } from '@/components/sheet-section';
 import { CampaignForm } from '@/components/campaign-form';
 import { skillAction } from '@/app/campaign/skill-actions';
-import { ABILITY_CATALOG, abilityCheckBonus, canMarkAbility, type LearnedAbility } from '@/domain/abilities';
+import { GM_ABILITY_CATALOG as ABILITY_CATALOG, abilityCheckBonus, canMarkAbility, type LearnedAbility } from '@/domain/abilities';
 import { type TutorialProfile } from '@/domain/tutorial';
 import type { Hotlist } from '@/domain/loadout';
 import styles from '@/styles/campaign.module.css';

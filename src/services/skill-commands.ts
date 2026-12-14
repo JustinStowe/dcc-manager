@@ -1,5 +1,5 @@
 import { getCampaignRole } from '@/domain';
-import { ABILITY_CATALOG, castLearnedSpell, markAbility, resolveAdvancement, restoreAbilities, restoreAbility, type AdvancementResult, type LearnedAbility } from '@/domain/abilities';
+import { GM_ABILITY_CATALOG as ABILITY_CATALOG, castLearnedSpell, markAbility, resolveAdvancement, restoreAbilities, restoreAbility, type AdvancementResult, type LearnedAbility } from '@/domain/abilities';
 import { requireUuid, type CampaignWorkspace } from './campaign-workspace';
 
 export interface SkillWrite {

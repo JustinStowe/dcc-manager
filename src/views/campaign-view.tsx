@@ -37,7 +37,7 @@ export function CampaignView({ workspace, userId, account, storageError, hostSet
   const { visible: crawlers, selected } = getDashboardCrawlers(campaign, userId, selectedCrawlerId);
   const hasOwnCrawler = crawlers.some((entry) => entry.ownerUserId === userId);
   const ownerIds = campaign ? [campaign.gmUserId, ...campaign.playerUserIds] : [];
-  const availableOwnerIds = ownerIds.filter((id) => !crawlers.some((entry) => entry.ownerUserId === id));
+  const availableOwnerIds = ownerIds.filter((id) => id === campaign?.gmUserId || !crawlers.some((entry) => entry.ownerUserId === id));
   const saferoomCrawlers = campaign?.crawlers.filter((entry) => entry.crawler.ruleset === 'tutorial-v1') ?? [];
   const header = <CampaignHeaderView account={account} title={campaign?.name ?? 'Your campaign'}
     badge={creationOnly ? 'Crawler creation' : role === 'gm' ? 'You are the GM' : 'Crawler Record'}
@@ -87,10 +87,10 @@ export function CampaignView({ workspace, userId, account, storageError, hostSet
               <p>Your GM must review and convert this crawler before using the official Tutorial tracker.</p>
             </section>;
           })}
-          {!hasOwnCrawler && <PrepBoundary><SavedCrawlerChoices campaignId={campaign.id} profiles={profiles ?? []} /></PrepBoundary>}
+          {(role === 'gm' || !hasOwnCrawler) && <PrepBoundary><SavedCrawlerChoices campaignId={campaign.id} profiles={profiles ?? []} /></PrepBoundary>}
           {(role === 'gm' ? availableOwnerIds.length > 0 : !hasOwnCrawler) && <PrepBoundary><details open={!profiles?.length}>
             <summary className={styles.subchoice}>Create a fresh crawler</summary>
-            <TutorialCreation key={availableOwnerIds.join(',')} campaignId={campaign.id} owners={(role === 'gm' ? availableOwnerIds : [userId]).map((id) => ({ id, label: id === userId ? 'Me' : `Player ${id.slice(0, 8)}` }))} currentUserId={userId} emptyProfileSlots={profiles ? [1, 2, 3].filter((slot) => !profiles.some((profile) => profile.slot === slot)) : []} />
+            <TutorialCreation key={`${availableOwnerIds.join(',')}:${crawlers.length}`} campaignId={campaign.id} owners={(role === 'gm' ? availableOwnerIds : [userId]).map((id) => ({ id, label: id === userId ? 'Me' : `Player ${id.slice(0, 8)}` }))} currentUserId={userId} emptyProfileSlots={profiles ? [1, 2, 3].filter((slot) => !profiles.some((profile) => profile.slot === slot)) : []} />
           </details></PrepBoundary>}
         </>
       )}

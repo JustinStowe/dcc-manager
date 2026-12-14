@@ -18,7 +18,11 @@ export function restoreDefenses(value:unknown):TypedDefenses {
 }
 export interface DamageCalculation {readonly net:number;readonly slots:number;readonly lost:number;readonly threshold:number;readonly portions:readonly {readonly type:DamageType;readonly raw:number;readonly drApplied:number;readonly afterDr:number;readonly afterResistance:number;readonly afterVulnerability:number;readonly final:number;readonly immune:boolean}[]}
 export function resolveTypedDamage(slots:number,constitution:number,dr:number,parts:readonly DamagePart[],defenses:TypedDefenses={}):DamageCalculation {
-  bounded(slots,0,10);bounded(dr,0,1000000);const checked=restoreDefenses(defenses),threshold=tutorialModifier(constitution);
+  bounded(slots,0,10);return resolveSlotDamage(slots,tutorialModifier(constitution),dr,parts,defenses);
+}
+/** Same per-hit calculation for GM-reviewed NPC Health Bars of up to 100 slots. */
+export function resolveSlotDamage(slots:number,threshold:number,dr:number,parts:readonly DamagePart[],defenses:TypedDefenses={}):DamageCalculation {
+  bounded(slots,0,100);bounded(threshold,1,1000000);bounded(dr,0,1000000);const checked=restoreDefenses(defenses);
   if(!Array.isArray(parts)||parts.length<1||parts.length>30)throw new RangeError('Enter 1–30 damage components for one hit.');
   const grouped=new Map<DamageType,number>();
   for(const part of parts){if(!part||!DAMAGE_TYPES.includes(part.type))throw new RangeError('Choose a ruleset damage type.');grouped.set(part.type,(grouped.get(part.type)??0)+bounded(part.amount,1,1000000000));}

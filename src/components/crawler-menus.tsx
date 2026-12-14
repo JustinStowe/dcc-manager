@@ -8,6 +8,7 @@ import type { TutorialNotes } from '@/domain/tutorial';
 import type { HudSnapshot } from '@/domain/hud';
 import { briefingCommandSchema, type FloorBriefing } from '@/domain/table-session';
 import { GmPrepOnly } from './gm-console-context';
+import {CombatActionHistory} from './combat-action-history';
 import { Countdown } from './floor-countdown';
 import styles from '@/styles/table-session.module.css';
 
@@ -34,18 +35,19 @@ export function FloorBriefingEditor({ campaignId, briefing, refresh, onPending }
 }
 
 export function CrawlerMenus({ campaignId, floor, isGm, crawlerName, notes, hud, onTimer, onPending }: { campaignId: string; floor: number; isGm: boolean; crawlerName: string; notes?: TutorialNotes; hud: HudSnapshot | null; onTimer(): void; onPending(value: boolean): void }) {
-  const [tab, setTab] = useState<'party' | 'floor' | 'lore'>('party');
+  const [tab, setTab] = useState<'party' | 'floor' | 'lore' | 'combat'>('party');
   const read = useCallback(() => readCrawlerMenus(campaignId, floor), [campaignId, floor]);
   const state = useSessionRead(`${campaignId}:${floor}`, read);
-  function party() { setTab('party'); } function status() { setTab('floor'); } function lore() { setTab('lore'); }
+  function party() { setTab('party'); } function status() { setTab('floor'); } function lore() { setTab('lore'); } function combat() { setTab('combat'); }
   return <section className={styles.menus} aria-label="Crawler Menus">
-    <div className={styles.tabs} role="group" aria-label="Crawler Menu sections"><button type="button" aria-pressed={tab === 'party'} onClick={party}>Party Roster</button><button type="button" aria-pressed={tab === 'floor'} onClick={status}>Floor Status</button><button type="button" aria-pressed={tab === 'lore'} onClick={lore}>Lore &amp; Notes</button></div>
+    <div className={styles.tabs} role="group" aria-label="Crawler Menu sections"><button type="button" aria-pressed={tab === 'party'} onClick={party}>Party Roster</button><button type="button" aria-pressed={tab === 'floor'} onClick={status}>Floor Status</button><button type="button" aria-pressed={tab === 'lore'} onClick={lore}>Lore &amp; Notes</button><button type="button" aria-pressed={tab==='combat'} onClick={combat}>Combat log</button></div>
     {state.error && <p role="alert">{state.error} <button type="button" onClick={state.refresh}>Retry</button></p>}
     {tab === 'party' && <><p>Party summary only. Each crawler&apos;s detailed sheet, inventory and personal story remain private to their owner and the GM.</p>{state.snapshot ? <ul className={styles.roster}>{state.snapshot.roster.map((c, i) => <li key={`${c.number}:${i}`}><div><strong>{c.name}</strong><small>#{c.number} · Level {c.level}</small></div><div><meter min={0} max={100} value={c.healthPercent} aria-label={`${c.name} Health`} /> <span>{c.healthPercent}% HP</span></div></li>)}</ul> : <p>Loading party…</p>}</>}
     {tab === 'floor' && <><h3>Floor {floor} status</h3><div className={styles.floorTimer}>{hud ? <Countdown key={hud.serverNow} timer={hud.timer} serverNow={hud.serverNow} /> : <span>Timer unavailable</span>}<button type="button" onClick={onTimer}>{isGm ? 'Floor timer controls' : 'View floor timer'}</button></div>
       {state.snapshot && <><h4>Public floor rules</h4><p className={styles.prose}>{state.snapshot.briefing.rules || 'The GM has not published floor rules.'}</p><h4>Discovered saferooms</h4><ul className={styles.rooms}>{state.snapshot.briefing.rooms.map(r => <li key={r.id}><strong>{r.name}</strong><p>{r.note}</p></li>)}</ul>{!state.snapshot.briefing.rooms.length && <p>No saferoom discoveries published.</p>}
         {isGm && <GmPrepOnly><FloorBriefingEditor campaignId={campaignId} briefing={state.snapshot.briefing} refresh={state.refresh} onPending={onPending} /></GmPrepOnly>}</>}
     </>}
+    {tab==='combat'&&<CombatActionHistory campaignId={campaignId}/>}
     {tab === 'lore' && <><h3>{crawlerName} · Story &amp; starting gear notes</h3><p>Original crawler notes. Starting gear notes are not the current inventory.</p><dl className={styles.notes}>{([['trauma', 'Trauma'], ['looseEnds', 'Loose ends'], ['regret', 'Regret'], ['gear', 'Original starting gear']] as const).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{notes?.[key] || 'Not recorded'}</dd></div>)}</dl></>}
   </section>;
 }

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "rootfoot",
+    "name": "Rootfoot",
+    "kind": "spell",
+    "stat": "intelligence",
+    "passive": false,
+    "advancement": "normal",
+    "maxRank": 15,
+    "manaCost": 5,
+    "description": "On a successful Spell Check, roots inflict Held on a target up to Size 4 for 2 rounds. Escape uses the Spell Rank. Other Classes pay 1 additional Mana; review higher-rank upgrades manually.",
+    "reference": "Core Rulebook p. 211",
+    "damage": "",
+    "range": "30 feet",
+    "automation": "manual"
+  }
+]

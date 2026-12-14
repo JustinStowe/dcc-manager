@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validate, version } from 'uuid';
 import { HapticLink } from './haptic-link';
 import { CrawlerMenus, FloorBriefingEditor } from './crawler-menus';
+import {CombatActionHistory} from './combat-action-history';
 import { chatFixture, menusFixture } from '@/test/table-session-fixture';
 import { PG_IDS as I } from '@/test/progression-fixture';
 const shared = vi.hoisted(() => ({ state: [] as unknown[], cursor: 0, save: vi.fn(), chat: null as unknown, menus: null as unknown }));
@@ -45,6 +46,7 @@ describe('Haptic Link drafts and delivery', () => {
 });
 describe('Crawler Menus private notes and public references', () => {
   function menu(gm = false) { shared.cursor = 0; return nodes(CrawlerMenus({ campaignId: I.game, floor: 3, isGm: gm, crawlerName: 'Carl', notes: { trauma: 'Own private trauma', looseEnds: 'Own loose ends', regret: 'Own regret', gear: 'Original gear' }, hud: null, onTimer: vi.fn(), onPending: vi.fn() })); }
+  it('mounts own-action history only when the player opens Combat log',async()=>{expect(menu().some(n=>n.type===CombatActionHistory)).toBe(false);await call(button(menu(),'Combat log'),'onClick');expect(menu().some(n=>n.type===CombatActionHistory)).toBe(true);});
   it('keeps private lore out of the Party Roster tab', () => { expect(menu().some(n => n.props.children === 'Own private trauma')).toBe(false); expect(menu().some(n => n.props.children === 'Carl')).toBe(true); });
   it('shows the selected authorized story only in Lore & Notes', async () => { await call(button(menu(), 'Lore & Notes'), 'onClick'); expect(menu().some(n => n.props.children === 'Own private trauma')).toBe(true); expect(menu().some(n => n.props.children === 'Original gear')).toBe(true); });
   it('keeps floor publishing controls GM-only while showing discoveries to players', async () => { await call(button(menu(), 'Floor Status'), 'onClick'); expect(menu().some(n => n.props.children === 'Safe Room 14')).toBe(true); expect(menu().some(n => n.type === FloorBriefingEditor)).toBe(false); expect(menu(true).some(n => n.type === FloorBriefingEditor)).toBe(true); });

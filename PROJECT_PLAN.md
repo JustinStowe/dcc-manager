@@ -1,6 +1,6 @@
 # Dungeon Crawler Carl Manager — Project Plan
 
-Last updated: December 8, 2026
+Last updated: December 13, 2026
 
 ## Goal
 
@@ -75,7 +75,8 @@ part of the active milestone, rather than deferred work.
 | GM adventurer switching performance | Implemented December 7, 2026; immediate local selection, isolated private record reads, bounded memory cache/prefetch and deferred reference sections; no migration |
 | Syndicate GM Console Phase 2 | Complete; user confirmed migration 031 applied and everything checks out on December 7, 2026 |
 | Syndicate GM Console Phase 3 | Complete; user confirmed migration 032 applied and everything checks out |
-| Syndicate GM Console Phase 4 | Implemented in 033; lazy retained center tabs, embedded map/brushes/private notes, shared encounter controls and death-loot staging, GM item library and audience/sponsor records; hosted migration and visual/multi-account acceptance pending |
+| Syndicate GM Console Phase 4 | Complete; user confirmed migration 033 applied and everything checks out on December 13, 2026 |
+| Combat Actions & Targeted Effects | Complete; user confirmed migration 035 applied and everything checks out on December 13, 2026; four bounded official actions with atomic costs/marks/health/effects and private history |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -103,6 +104,102 @@ consumable quantity use, and one-time potions for newly created spellcasters.
 The new potion/UI update adds 32 further cases. Its source harness passes 334
 cases with mocked boundary/view checks. Real application checks, migration 006,
 and live SQL/browser acceptance remain pending. See `Docs/POTIONS_UI_SETUP.md`.
+
+## Combat Actions & Targeted Effects (035, December 13, 2026)
+
+The user approved this milestone after accepting Console Phase 4. The official
+core PDF in `SourceFiles` was reviewed before implementation, including the actual
+Dagger, Fire Fingers and Rootfoot pages. This first set connects the existing
+tracker, learned abilities, Hotlist, Health/typed defenses and tracked effects.
+The user confirmed migration 035 is applied and everything checks out on
+December 13, 2026. This bounded milestone is complete by user report.
+
+| Supported action | Automated scope | Core printed page |
+| --- | --- | --- |
+| Dagger | Ranks 1–4; melee 5 ft; Dexterity check, 1d4 + Strength Mod Piercing damage | 178 |
+| Fire Fingers | Ranks 1–9; melee 5 ft; 3 Mana; Intelligence check/damage; extra d4 from Rank 5 | 205 |
+| Tutorial Heal | Rank 1 passive; self only; 2 Mana, restore 2 Health slots, no advancement mark | 206 |
+| Rootfoot | Ranks 1–4; 30 ft; official crawler targets up to Size 4; Held for 2 cleanup ticks; 5 Mana for GM-verified Favored Druid pricing, otherwise 6 | 202, 211 |
+
+- [x] Add a deferred **Resolve a supported action** panel inside Combat &
+  Initiative, available in Live and Prep. Load only the selected actor; read the
+  target when previewing. Keep responsive roster selection, focused record cache,
+  lazy retained center tabs and existing quick-control modals intact.
+- [x] Require table-resolved rolls, range and GM review of gear, action availability,
+  situational modifiers and special conditions. Preview costs, damage, marks and
+  effects, then require a separate confirmation. No automatic dice roll or AI call.
+- [x] Reuse the existing per-hit DR → resistance → vulnerability/immunity → slot
+  conversion. Natural 20 doubles base dice only; Amazing success adds Floor
+  damage separately. Cap automation before Dagger Rank 5 and Fire Fingers Rank 10
+  introduce additional mechanics. Source references: pp. 79, 93–94, 175–178, 205.
+- [x] Enforce official Mob phases and the existing optional PvP initiative group.
+  Tutorial Heal also works during crawler-reaction. Prepared Spells require the
+  Hotlist; attempted active checks mark normally even on misses. Rootfoot uses
+  the existing Held/effect cleanup engine (pp. 81–86, 97, 169, 202, 211).
+- [x] Apply Mana, marks, target Health, effects, action receipt and existing
+  NPC-death loot staging in one locked/versioned transaction. Reject stale
+  actor/target/encounter versions and modified previews. Same-request retries
+  cannot spend twice; uncertain acknowledgements retain the frozen request.
+- [x] Provide paginated GM history and an explicit player **Combat log** menu.
+  Players receive summaries only for actions involving their own adventurers;
+  calculations, NPC defenses and GM notes remain protected by GM-only RLS.
+- [x] Add reviewed Rootfoot to the GM award catalog without changing the frozen
+  Tutorial/018 catalogs or granting abilities to existing crawlers. NPC Health
+  Bars reuse shared damage math with explicit GM-reviewed numeric defenses.
+- [x] Verify clean local installation through 035 and all 31 SQL suites, including
+  owner/GM permissions, Mob/PvP timing, Held expiry, misses, exact retries, stale
+  targets and rollback when death-loot staging is full. Verify the 034 → 035
+  upgrade leaves counts and complete-row hashes of all 36 existing public
+  tables unchanged. No hosted database was modified.
+- [x] Verify actual damage, self-healing and Rootfoot preview/confirmation/history
+  in a browser using the new components and real RPCs against a disposable local
+  database with a test authentication bridge. Inspect Light/Dark and narrow layout.
+  This does not replace hosted authentication/Realtime multi-account acceptance.
+- [x] Apply `202612130035_combat_actions.sql` and accept the milestone; user
+  confirmed installation and everything checks out on December 13, 2026. The
+  detailed GM/player checklist remains in `Docs/COMBAT_ACTIONS_SETUP.md`.
+
+GM adjudication remains explicit for action counts, Advantage, escape/Intervene,
+special failures, Favor awards, Dying timers/damage to Dying targets, NPC status
+conditions, higher-rank upgrades and modified/linked-effect abilities. Existing
+Health/effect controls remain available for those cases. Rootfoot never assumes
+Favored eligibility from a class name. Concurrent multiple-crawler (034) and
+reward-generator work is preserved separately.
+
+Verification follow-up, December 13, 2026: the previous reward-test type error is
+resolved. On inspection, `src/services/reward-ai-commands.spec.ts` already typed
+the box fixture as `GeneratedReward['lootBox'][number]` instead of `as const`;
+no further source edit was needed. The full, unmodified `npm run check` chain
+passed: 1,506 tests passed, five opt-in provider tests skipped, lint (zero errors,
+five existing warnings), application and Edge type checks, and the production
+build. No temporary type-check exclusions were used. Unrelated changes and the
+existing test correction were preserved.
+Database verification covers migration 035; concurrent migration 036 is outside
+this milestone. `git diff HEAD --check` passed, and hashes of the five initially
+modified unrelated source/README files still match the starting worktree.
+See `Docs/COMBAT_ACTIONS_SETUP.md` for installation, source decisions and acceptance.
+
+## Recommended next milestone: Dying & Recovery
+
+Proposed; implementation has not started. Supported actions now resolve ordinary
+combat, but Dying-round countdowns and damage to Dying targets still require
+manual tracking. Closing that gap would let the GM manage the consequences of
+reaching zero Health within the same encounter workflow.
+
+- Review the official `SourceFiles` rules first: entering Dying, countdown timing,
+  further damage, healing/recovery and any death or revival exceptions. Confirm
+  which cases can be automated before choosing a small supported set.
+- Add explicit, versioned Dying state linked to the existing Health/effect and
+  encounter systems. Preview relevant consequences before GM confirmation and
+  keep exceptional rulings manual.
+- Advance eligible countdowns exactly once at the official round boundary,
+  integrated with existing cleanup and safe-retry receipts. Preserve the current
+  Mob/PvP timing and combat action transaction boundaries.
+- Show the current state and recovery events in the existing roster, owner HUD
+  and filtered combat history without slowing adventurer switching.
+- Reconcile existing zero-Health crawlers through GM review; never invent elapsed
+  rounds or retroactively mark a saved crawler dead. Verify simultaneous damage,
+  healing, repeated cleanup and reconnects before hosted acceptance.
 
 ## Syndicate GM Console Phase 4 (033, December 8, 2026)
 
@@ -158,9 +255,10 @@ new AI prompt or automatic Popularity formula is introduced.
   reads/writes, bonus-preserving assignment, retries, stale review, queue-capacity
   rollback, brush Undo and once-only loot staging. An existing-data 032→033 clone
   preserves identical row counts/data fingerprints in all 32 existing public tables.
-- [ ] Apply 033 after 032, restart, and complete desktop/390px, theme and signed-in
-  GM/player acceptance. This session exposes no browser, so visual or hosted
-  Realtime acceptance is not claimed.
+- [x] User confirmed migration 033 applied and everything checks out on December
+  13, 2026. Phase 4 is complete by user report; the detailed desktop/mobile and
+  multi-account acceptance checklist remains available. Implementation-time
+  automated checks and user-reported acceptance are recorded separately.
 
 `npm run check` passed 1,461 tests (four opt-in checks skipped), lint with no errors
 (one existing roster-quick-controls warning), app/Edge type checks and the production
@@ -361,8 +459,8 @@ items, floor names and local state are not imported as game rules.
   in 031; local verification and hosted acceptance tracked above.
 - [x] Phase 3: presets, dispatcher, reviewed staging queue and embedded comms/log
   implemented in 032; local verification and hosted acceptance tracked above.
-- [x] Phase 4: integrated Map, Combat, Loot Forge and Views/Sponsors implemented
-  in 033; local verification and remaining hosted/visual acceptance tracked above.
+- [x] Phase 4: integrated Map, Combat, Loot Forge and Views/Sponsors complete;
+  user confirmed migration 033 and acceptance on December 13, 2026.
 
 Application verification: `npm run check` passed 1,384 tests (four opt-in provider
 checks skipped), lint, app and Edge type checks, and production build. The final
@@ -1092,7 +1190,7 @@ manual checks; 008 live database, build, and browser checks remain pending.
 | 3. Complete crawler sheets | Human Tutorial entry, official stats/health/Mana/Favor/numbering first; remaining sheet sections afterward | Create and play a game-specific crawler using official rules | Human entry verified; full Core Race/Class selection and custom builds implemented in 019; broader starting-creation modes remain |
 | 4. Skills and spells | Catalogs, assignments, descriptions, usage rules | Manage crawler abilities during play | Learned abilities and self-effect links implemented; broader execution remains |
 | 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects, and templates implemented |
-| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Encounter turn foundation implemented; combat actions remain |
+| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions complete; Dying/recovery recommended next, followed by broader action coverage |
 | 7. Achievements, rewards, and progression | Awards, loot, history, controlled level-up | Award rewards and apply eligible progression | Advancement complete in 015; selection, verified evidence and modular System AI implemented in 019–020 pending hosted/browser acceptance; wider rewards remain |
 | 8. Release readiness | Usability, mobile layout, export/recovery, hosting, broader checks | Use the application reliably for regular sessions | Planned |
 

@@ -1,0 +1,13 @@
+import {beforeEach,expect,it,vi} from 'vitest';
+import {commitCombat} from './supabase-combat-actions';
+import {combatActor,combatCommand,combatTarget} from '@/test/combat-action-fixture';
+import {previewCombatAction} from '@/domain/combat-actions';
+import {PG_IDS as I} from '@/test/progression-fixture';
+const h=vi.hoisted(()=>({rpc:vi.fn()}));
+vi.mock('next/headers',()=>({cookies:vi.fn().mockResolvedValue({})}));
+vi.mock('@/utils/supabase/server',()=>({createClient:()=>({rpc:h.rpc})}));
+const command=combatCommand(),preview=previewCombatAction(combatActor(),combatTarget,command);
+beforeEach(()=>vi.clearAllMocks());
+it('keeps returned connection errors uncertain so the client retains the original receipt',async()=>{h.rpc.mockResolvedValue({error:{message:'Response lost',code:''}});await expect(commitCombat(I.game,command,preview)).rejects.toMatchObject({status:503});expect(h.rpc).toHaveBeenCalledTimes(1);});
+it('keeps thrown connection errors uncertain without retrying on the server',async()=>{h.rpc.mockRejectedValue(new TypeError('fetch failed'));await expect(commitCombat(I.game,command,preview)).rejects.toMatchObject({status:503});expect(h.rpc).toHaveBeenCalledTimes(1);});
+it.each([['42501',403],['40001',409],['54000',429],['22023',400],['22P02',400],['PGRST202',503]])('preserves a definitive database rejection or unavailable setup: %s',async(code,status)=>{h.rpc.mockResolvedValue({error:{code,message:'Table ruling required.'}});await expect(commitCombat(I.game,command,preview)).rejects.toMatchObject({status});});

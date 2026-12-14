@@ -1,4 +1,5 @@
 import catalogData from './ability-catalog.json';
+import combatCatalog from './combat-ability-catalog.json';
 import { castTutorialHeal, tutorialSkills, tutorialModifier, STAT_KEYS, type StatKey, type TutorialProfile } from './tutorial';
 
 export type AbilityKind = 'skill' | 'attack' | 'spell' | 'effect';
@@ -12,6 +13,8 @@ export interface LearnedAbility {
 }
 export type AbilityDefinition = Omit<LearnedAbility, 'id' | 'marked' | 'origin' | 'lastAdvancement'>;
 export const ABILITY_CATALOG = catalogData as readonly (Omit<AbilityDefinition, 'rank'> & { readonly id: string })[];
+// Later reviewed additions do not alter the frozen Tutorial/018 catalogs.
+export const GM_ABILITY_CATALOG=[...ABILITY_CATALOG,...combatCatalog] as typeof ABILITY_CATALOG;
 function object(value: unknown): Record<string, unknown> { if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RangeError('Invalid ability data.'); return value as Record<string, unknown>; }
 function integer(value: unknown, minimum: number, maximum: number): number { if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < minimum || value > maximum) throw new RangeError(`Expected a whole number from ${minimum} to ${maximum}.`); return value; }
 function text(value: unknown, maximum: number, required = false): string { if (typeof value !== 'string' || Array.from(value).length > maximum || (required && !value.trim())) throw new RangeError('Check the ability name, description, and reference.'); return value.trim(); }

@@ -1,0 +1,9 @@
+.panel { border:1px solid var(--border-strong); border-radius:.5rem; padding:.8rem; margin-block:1rem; background:var(--surface); min-width:0; }
+.panel label { display:grid; gap:.3rem; margin-block:.6rem; }
+.panel label:has(input[type='checkbox']) { display:flex; gap:.4rem; align-items:start; }
+.panel input:not([type='checkbox']),.panel textarea,.panel select { width:100%; min-width:0; box-sizing:border-box; padding:.4rem; border:1px solid var(--border-strong); border-radius:.3rem; background:var(--input-background); color:var(--text); }
+.panel fieldset { min-width:0; border:0; padding:0; }
+.panel fieldset fieldset { padding:.6rem; margin-block:.5rem; border:1px solid var(--border); }
+.panel p { margin-block:.5rem; font-size:.8rem; }
+.review { background:var(--surface-selected); border:1px solid var(--primary); padding:.8rem; margin-block:.6rem; border-radius:.5rem; }
+.panel :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
