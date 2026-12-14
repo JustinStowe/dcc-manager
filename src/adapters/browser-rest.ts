@@ -1,0 +1,7 @@
+import {CombatRequestError} from './browser-combat-actions';
+import {restHistorySchema,restPreviewSchema,restSnapshotSchema,type RestCommand,type RestPreview} from '@/domain/rest-recovery';
+async function request(game:string,query:string,body?:unknown,signal?:AbortSignal){const response=await fetch(`/api/campaigns/${encodeURIComponent(game)}/rest${query}`,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',signal,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const value=await response.json();if(!response.ok)throw new CombatRequestError(value.error??'Recovery request rejected.',response.status);return value;}
+export async function loadRest(game:string,crawlerId:string,signal?:AbortSignal){return restSnapshotSchema.parse(await request(game,`?crawlerId=${encodeURIComponent(crawlerId)}`,undefined,signal));}
+export async function requestRestPreview(game:string,command:RestCommand){return restPreviewSchema.parse((await request(game,'',{operation:'preview',command})).preview);}
+export async function requestRestCommit(game:string,command:RestCommand,preview:RestPreview){await request(game,'',{operation:'commit',command,preview,reviewed:true});}
+export async function requestRestHistory(game:string,before?:string,signal?:AbortSignal){return restHistorySchema.parse(await request(game,`?history=true${before?`&before=${encodeURIComponent(before)}`:''}`,undefined,signal));}

@@ -1,6 +1,6 @@
 # Dungeon Crawler Carl Manager — Project Plan
 
-Last updated: December 13, 2026
+Last updated: December 14, 2026
 
 ## Goal
 
@@ -78,7 +78,8 @@ part of the active milestone, rather than deferred work.
 | Syndicate GM Console Phase 4 | Complete; user confirmed migration 033 applied and everything checks out on December 13, 2026 |
 | Combat Actions & Targeted Effects | Complete; user confirmed migration 035 applied and everything checks out on December 13, 2026; four bounded official actions with atomic costs/marks/health/effects and private history |
 | Dying & Recovery | Complete; user confirmed migration 037 applied and everything checks out on December 13, 2026; Con Mod countdown, recovery, GM reconciliation/corrections and private history |
-| Ongoing Damage & Condition Resolution | Implemented in 040; reviewed Burned/Blood Trail, legacy reconciliation, free fatal-damage checks and atomic cleanup; condition/SQL checks pass, latest full rerun has six unrelated radar failures; hosted acceptance pending |
+| Ongoing Damage & Condition Resolution | Complete; user confirmed migration 040 applied and everything checks out on December 14, 2026; reviewed Burned/Blood Trail, legacy reconciliation, free fatal-damage checks and atomic cleanup |
+| Rest & Resource Recovery | Complete; user confirmed migration 043 applied and everything checks out on December 14, 2026; reviewed rests/mending, usage/effect reconciliation, overlap protection and private history |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -249,8 +250,9 @@ subtracting a round for overflow damage.
 
 In-world Action, movement, speech and HUD restrictions are surfaced for GM
 adjudication; out-of-character record/chat tools are not globally locked. Special
-gear (for example Bernie Boots, p. 217), bespoke survival abilities, revival,
-resting remain manual. Reviewed Burned/Blood Trail resolution is subsequently
+gear (for example Bernie Boots, p. 217), bespoke survival abilities and revival
+remain manual. Rest recovery is subsequently implemented in 043 below.
+Reviewed Burned/Blood Trail resolution is subsequently
 implemented in 040 below. Existing generic
 Dying effect tags are not silently deleted or treated as a second countdown.
 Unrelated reward-generator, multiple-crawler and concurrent console changes are
@@ -261,8 +263,9 @@ preserved.
 Implemented after the user accepted Dying & Recovery. Reviewed the official core
 PDF in `SourceFiles` first, including visual inspection of printed pp. 86, 96 and
 97. This bounded milestone connects tracked effects, typed defenses, Health and
-the accepted survival lifecycle. Hosted installation and GM/player acceptance
-remain pending; no hosted database or AI provider was used.
+the accepted survival lifecycle. The user confirmed migration 040 is applied and
+everything checks out on December 14, 2026. This bounded milestone is complete
+by user report. Implementation/testing used no hosted database or AI provider.
 
 | Supported condition | Official damage and ending | Core printed page |
 | --- | --- | --- |
@@ -317,16 +320,18 @@ Stat Check rules. Each Blood Trail stack is a separate damage event and rescue.
   and a fixed test-authentication bridge to verify reconciliation, Blood Trail
   creation, missing-save rejection, reviewed cleanup, combat-end Burned expiry
   and history. Inspect Light/Dark rendering; no browser errors were captured.
-- Verification follow-up: a later full rerun during concurrent map work reports
-  **1,587 passed, six failed, five skipped**. All six failures are in the existing
-  `src/components/exploration-radar.spec.ts`: its React mock lacks `useCallback`
-  newly used by the concurrently edited `dual-scale-map.tsx`. Those unrelated
-  files are preserved. Separately rerun lint, application/Edge type checks and
-  production build all pass, as do all 26 focused condition tests and
-  `git diff HEAD --check`; the latest full check is not entirely green.
-- [ ] Apply `202612130040_ongoing_conditions.sql` in order after 039, then complete
-  hosted GM/owner/other-player and Realtime acceptance using
-  `Docs/ONGOING_CONDITIONS_SETUP.md`.
+- [x] Verification follow-up, December 14, 2026: the six previously reported radar
+  failures no longer reproduce. The current `dual-scale-map.tsx` already uses a
+  plain named close handler instead of the `useCallback` that the test harness
+  did not mock. All **10 radar tests pass**; no additional source/test edit was
+  needed. The full, unmodified `npm run check` passes: **1,596 tests passed, five
+  opt-in provider tests skipped**, lint (zero errors, five existing warnings),
+  application and Edge type checks, and production build. The condition
+  implementation and all other project files are unchanged by this follow-up;
+  only this plan is updated. `git diff HEAD --check` passes.
+- [x] Apply `202612130040_ongoing_conditions.sql` and accept the milestone; user
+  confirmed installation and everything checks out on December 14, 2026. The
+  detailed GM/player checklist remains in `Docs/ONGOING_CONDITIONS_SETUP.md`.
 
 Scope: official crawler participants, including GM-owned crawlers. NPC conditions,
 other Debuffs, out-of-combat damage timing, condition-specific immunities and
@@ -334,6 +339,96 @@ bespoke resistance rules remain GM-adjudicated. A cure affects one selected Bloo
 Trail instance; the GM verifies resource use and how many instances a treatment
 covers. No new dependency, environment setting, AI call or automatic die roll.
 Unrelated README, crawler-removal and concurrent dungeon/map work is preserved.
+
+## Rest & Resource Recovery (043, December 14, 2026)
+
+Implemented after the user accepted migration 040. Reviewed the official core
+PDF in `SourceFiles` first, including visual inspection of printed pp. 94–96 and
+192. Ordinary official crawlers, including GM-owned crawlers, use the existing
+Health/Mana/effect engines. No dependency, AI request or environment change.
+The user confirmed migration 043 is applied and everything checks out on
+December 14, 2026. This bounded milestone is complete by user report.
+
+| Recovery | Source-supported result | Core printed page |
+| --- | --- | --- |
+| Short Rest | Two saferoom hours; +5 Health slots and half maximum Mana, rounded down, capped at full | 94 |
+| Long Rest | Eight saferoom hours; full Health/Mana; all reviewed Fatigued instances end | 94, 97 |
+| Full day's rest | 30 saferoom hours; full Health/Mana and reviewed long-term major injury recovery | 94, 96 |
+| Mending | Each complete unstressed hour outside combat restores 1 Health slot and 5 Mana; no rest-limit resets | 95 |
+
+- [x] Add a deferred **Rest & Resource Recovery** desk inside Combat & Initiative.
+  Select and explicitly load one compact crawler snapshot. Preserve immediate
+  roster selection, record caching, existing modals and retained tabs; no new
+  selection-triggered navigation, catalog/inventory response or background read.
+- [x] Require a reviewed game-time anchor before recovery. Reconciliation grants
+  nothing retroactively. Resolve explicit, non-overlapping game-minute intervals
+  once; never infer offline elapsed time or modify the real-world floor timer.
+  Require the existing current-floor saferoom status for rests and GM review of
+  uninterrupted time/stress, eligibility and special source exceptions.
+- [x] Register/reconcile rest-limited usage without guessing past uses. Missing
+  First Aid pairs and unregistered sources stay Unknown. First Aid is one tracked
+  treatment per healer/patient pair until the **patient** completes a Short/Long
+  Rest (p. 192). Record a table-resolved use separately; no skill check, healing,
+  Action, advancement mark or item is invented. Other reviewed limits use explicit
+  source, allowance and Short/Long or Long Rest reset definitions.
+- [x] Reconcile active effect timing, including **Keep manual**, before recovery.
+  Preserve definitions/benefits and require review again after edits. End reviewed
+  minor injuries after a Short Rest; Fatigued, long-term minor injuries and major
+  injuries after Long Rest; long-term major injuries after 30 hours. Treat the
+  full-day rest as satisfying the shorter rest thresholds. No blanket cure,
+  generic round tick, external-buff re-selection or reset of all learned abilities.
+- [x] Block zero-Health/unreconciled/Dying/dead recovery and active encounter
+  participants. Ordinary recovery never revives a crawler or skips a countdown.
+  The Taint blocks Health recovery while Mana and reviewed resets remain eligible.
+  Recalculate Mana caps after supported effect removal. Bespoke Race/Class/gear
+  bonuses, per-day/per-floor limits and source-specific healing remain manual.
+- [x] Preview exact Health/Mana, ended effects, usage resets and processed game
+  time; separately confirm one atomic, version-checked transaction. Reuse the
+  frozen request on uncertain acknowledgement. Reject modified/stale previews,
+  changed saferoom/encounter context and reused time without partial application.
+  Protect raw ledgers/reasons/receipts with GM-only RLS; expose owner-filtered
+  history through the existing Combat log and targeted owner/GM HUD results.
+- [x] Pass `npm run check`: **1,621 tests passed, five opt-in provider tests
+  skipped**, lint (zero errors, five existing warnings), application/Edge type
+  checks and production build. Pass a clean local install through 043 and all
+  **34 SQL suites**, including 040 regressions, usage reconciliation, patient vs.
+  healer reset, Taint, full-day injury recovery, stale rollback and exact retries.
+- [x] Verify saved-data upgrade preserves complete-row hashes and counts across
+  **all 41 existing public tables**; all four new rest tables remain empty. Verify
+  actual reconciliation, First Aid usage, Short Rest preview/confirmation, saved
+  resources/reset and history using actual components and RPCs in a browser with
+  disposable local data and a fixed test-authentication bridge. Inspect Light and
+  Dark rendering; no browser console errors captured. The local bridge did not
+  verify hosted auth/Realtime; subsequent user acceptance is recorded below.
+  Preserve unrelated files and the 040 implementation.
+- [x] Apply `202612140043_rest_recovery.sql` and accept the milestone; user
+  confirmed installation and everything checks out on December 14, 2026. The
+  detailed GM/player checklist remains in `Docs/REST_RECOVERY_SETUP.md`.
+
+## Recommended next milestone: First Aid & Field Treatment
+
+Proposed; implementation has not started. Rest recovery and healer/patient usage
+limits are now available, but resolving a treatment still requires separate
+manual updates to Health, usage, marks and condition cures. A small reviewed
+treatment workflow would connect those existing systems and reduce missed or
+duplicated recovery during play.
+
+- Review the official `SourceFiles` rules first for First Aid checks, degrees of
+  success, treatment limits, advancement marks, injury upgrades and bandage use.
+  Begin with a bounded standard First Aid action and bandaging Blood Trail;
+  define the supported ranks only after verifying their exact rules.
+- Preview table-resolved checks, target Health/survival, healer/patient usage,
+  source costs and any supported condition cure before a separate GM confirmation.
+  Reuse the existing Health, rest-usage, condition and learned-ability engines;
+  keep unsupported upgrades and bespoke treatment bonuses explicit/manual.
+- Commit supported consequences together with version checks and safe-retry
+  receipts. Do not let an unknown or already-spent First Aid pair pass validation,
+  duplicate advancement marks, revive a recorded death or cure unrelated effects.
+- Preserve existing treatment history and reconciled usage from 043. Require
+  explicit review of legacy consumable classification and any unrecorded prior
+  treatment; never identify executable bandages solely by an inventory name or
+  retroactively heal/refill a saved crawler. Keep owner-filtered history and
+  immediate adventurer switching, with focused reads and rollback/retry tests.
 
 ## Syndicate GM Console Phase 4 (033, December 8, 2026)
 
@@ -1324,7 +1419,7 @@ manual checks; 008 live database, build, and browser checks remain pending.
 | 3. Complete crawler sheets | Human Tutorial entry, official stats/health/Mana/Favor/numbering first; remaining sheet sections afterward | Create and play a game-specific crawler using official rules | Human entry verified; full Core Race/Class selection and custom builds implemented in 019; broader starting-creation modes remain |
 | 4. Skills and spells | Catalogs, assignments, descriptions, usage rules | Manage crawler abilities during play | Learned abilities and self-effect links implemented; broader execution remains |
 | 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects, and templates implemented |
-| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions and Dying/recovery complete; reviewed Burned/Blood Trail cleanup implemented in 040 pending hosted acceptance; broader action coverage remains |
+| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions, Dying/recovery, reviewed Burned/Blood Trail cleanup and Rest & Resource Recovery complete; First Aid & Field Treatment recommended next; broader action coverage remains |
 | 7. Achievements, rewards, and progression | Awards, loot, history, controlled level-up | Award rewards and apply eligible progression | Advancement complete in 015; selection, verified evidence and modular System AI implemented in 019–020 pending hosted/browser acceptance; wider rewards remain |
 | 8. Release readiness | Usability, mobile layout, export/recovery, hosting, broader checks | Use the application reliably for regular sessions | Planned |
 
