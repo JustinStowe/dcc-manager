@@ -1,17 +1,8 @@
 'use client';
-import {useEffect,useState} from 'react';
-import {CombatRequestError,requestCombatHistory} from '@/adapters/browser-combat-actions';
-import type {combatHistorySchema} from '@/domain/combat-actions';
-import type {z} from 'zod';
-type History=z.infer<typeof combatHistorySchema>;
-export function CombatActionHistory({campaignId,active=true}:{campaignId:string;active?:boolean}){return <HistoryPage key={campaignId} campaignId={campaignId} active={active}/>;}
-function HistoryPage({campaignId,active}:{campaignId:string;active:boolean}){
- const [cursor,setCursor]=useState<string|undefined>(),[result,setResult]=useState<History|null>(null),[error,setError]=useState<string|null>(null),[reload,setReload]=useState(0);
- useEffect(()=>{if(!active)return;let disposed=false,controller:AbortController|null=null,timer:ReturnType<typeof setTimeout>|undefined;
-  async function read(){if(document.visibilityState!=='visible')return;controller?.abort();const current=new AbortController();controller=current;try{const value=await requestCombatHistory(campaignId,cursor,current.signal);if(!disposed&&!current.signal.aborted){setResult(value);setError(null);}}catch(e){if(!disposed&&!current.signal.aborted){if(e instanceof CombatRequestError&&[401,403].includes(e.status))setResult(null);setError(e instanceof Error?e.message:'Combat history unavailable.');}}}
-  function request(){clearTimeout(timer);timer=setTimeout(()=>void read(),150);}const interval=setInterval(request,15000);request();document.addEventListener('dcc:combat-saved',request);document.addEventListener('dcc:live-signal',request);document.addEventListener('visibilitychange',request);window.addEventListener('online',request);window.addEventListener('focus',request);
-  return()=>{disposed=true;controller?.abort();clearTimeout(timer);clearInterval(interval);document.removeEventListener('dcc:combat-saved',request);document.removeEventListener('dcc:live-signal',request);document.removeEventListener('visibilitychange',request);window.removeEventListener('online',request);window.removeEventListener('focus',request);};
- },[campaignId,cursor,active,reload]);
- function refresh(){setReload(n=>n+1);}function older(){const next=result?.entries.at(-1)?.sequence;if(next){setResult(null);setCursor(next);}}function latest(){setResult(null);setCursor(undefined);setReload(n=>n+1);}
- return <section aria-label="Confirmed combat history"><h3>Confirmed combat history</h3><p>Players see summaries of actions involving their own adventurers. Detailed calculations and GM notes are private.</p>{error&&<p role="alert">{error} <button type="button" onClick={refresh}>Retry combat history</button></p>}{!result&&!error&&<p role="status">Loading combat history…</p>}{result&&!result.entries.length&&<p>No confirmed actions on this page.</p>}{result?.entries.map(e=><article key={e.id}><strong>{e.actorName} → {e.targetName} · {e.ruleName} · {e.outcome}</strong><p><time dateTime={e.createdAt}>{new Date(e.createdAt).toLocaleString()}</time></p>{e.details&&<><p>Mana {e.details.manaBefore} → {e.details.manaAfter} · target slots {e.details.targetBefore} → {e.details.targetAfter} · raw {e.details.rawDamage}, net {e.details.netDamage}</p>{e.details.effect&&<p>{e.details.effect} · {e.details.rounds} rounds</p>}<p>{e.note}</p></>}</article>)}{cursor&&<button type="button" onClick={latest}>Latest combat actions</button>}{result?.more&&<button type="button" onClick={older}>Older combat actions</button>}</section>;
-}
+import {requestCombatHistory} from '@/adapters/browser-combat-actions';
+import {survivalLabel} from '@/domain/survival';
+import {PrivateHistory} from './private-history';
+import {SurvivalHistory} from './survival-history';
+type Row=Awaited<ReturnType<typeof requestCombatHistory>>['entries'][number];
+function entry(e:Row){return <><strong>{e.actorName} → {e.targetName} · {e.ruleName} · {e.outcome}</strong><p><time dateTime={e.createdAt}>{new Date(e.createdAt).toLocaleString()}</time></p>{e.details&&<><p>Mana {e.details.manaBefore} → {e.details.manaAfter} · target slots {e.details.targetBefore} → {e.details.targetAfter} · raw {e.details.rawDamage}, net {e.details.netDamage}</p>{e.details.effect&&<p>{e.details.effect} · {e.details.rounds} rounds</p>}{e.details.survivalBefore&&e.details.survivalAfter&&<p>{survivalLabel(e.details.survivalBefore)} → {survivalLabel(e.details.survivalAfter)}</p>}<p>{e.note}</p></>}</>;}
+export function CombatActionHistory({campaignId,active=true}:{campaignId:string;active?:boolean}){return <><p>Players see only actions involving their own adventurers. Detailed calculations and GM notes are private.</p><PrivateHistory campaignId={campaignId} active={active} label="Confirmed combat history" read={requestCombatHistory} render={entry}/><SurvivalHistory campaignId={campaignId} active={active}/></>;}

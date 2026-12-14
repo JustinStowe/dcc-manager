@@ -2,6 +2,8 @@ import { DeferredMount } from '@/components/deferred-mount';
 import type {EffectTemplate} from '@/domain/effect-templates';
 import { SheetSection } from '@/components/sheet-section';
 import { TypedDefensesView } from '@/views/typed-defenses-view';
+import {SurvivalManager} from '@/components/survival-manager';
+import {survivalLabel,survivalState} from '@/domain/survival';
 import { HealthManager } from '@/components/health-manager';
 import { FavorManager } from '@/components/favor-manager';
 import { SheetInlineEdit } from '@/components/sheet-inline-edit';
@@ -49,10 +51,11 @@ export function TutorialSheetView({ crawler, profile, number, version, isGm, inv
     <div className={styles.sheetBody}>
       <SheetAttributes context={context} profile={profile} isGm={isGm} />
       <div className={styles.sheetMain}>
-        <div className={styles.healthHeading}><div className={styles.healthTitle}><h3>Health</h3><HealthManager context={context} slots={crawler.currentSegments} constitution={profile.stats.constitution.enhanced} dr={totals.dr} defenses={metadata?.defenses??{}} /></div><strong>{crawler.currentSegments * 10}% · {crawler.currentSegments}/10 slots{crawler.currentSegments === 0 ? ' · Dying' : ''}</strong></div>
-        <div className={styles.healthSlots} role="meter" aria-label="Health" aria-valuemin={0} aria-valuemax={10} aria-valuenow={crawler.currentSegments} aria-valuetext={`${crawler.currentSegments * 10}% health${crawler.currentSegments === 0 ? ', Dying' : ''}`}>
+        <div className={styles.healthHeading}><div className={styles.healthTitle}><h3>Health</h3><HealthManager context={context} slots={crawler.currentSegments} constitution={profile.stats.constitution.enhanced} dr={totals.dr} survival={metadata?.survival} defenses={metadata?.defenses??{}} /></div><strong>{crawler.currentSegments * 10}% · {crawler.currentSegments}/10 slots{crawler.currentSegments === 0 ? ` · ${survivalLabel(metadata?.survival??survivalState(0,null))}` : ''}</strong></div>
+        <div className={styles.healthSlots} role="meter" aria-label="Health" aria-valuemin={0} aria-valuemax={10} aria-valuenow={crawler.currentSegments} aria-valuetext={`${crawler.currentSegments * 10}% health${crawler.currentSegments === 0 ? `, ${survivalLabel(metadata?.survival??survivalState(0,null))}` : ''}`}>
           {Array.from({ length: 10 }, (_, i) => <span key={i} className={`${styles.healthSlot} ${styles[`healthSlot${i + 1}`]}`} data-filled={i < crawler.currentSegments} aria-hidden="true"><b>{i < crawler.currentSegments ? '●' : '×'}</b><small>{(i + 1) * 10}%</small></span>)}
         </div>
+        <SurvivalManager context={context} slots={crawler.currentSegments} constitution={profile.stats.constitution.enhanced} state={metadata?.survival} isGm={isGm}/>
         <p className={styles.sheetHint}>Each slot absorbs {tutorialModifier(profile.stats.constitution.enhanced)} net damage. Resolve defenses first; each hit discards leftover damage.</p>
         <dl className={styles.resourceGrid}>
           <div className={styles.manaResource}><dt>Mana · current / max</dt><dd><SheetInlineEdit context={context} field="mana" label="Current Mana" value={profile.mana} min={0} max={profile.stats.intelligence.enhanced} editable /><span> / {profile.stats.intelligence.enhanced}</span></dd></div>

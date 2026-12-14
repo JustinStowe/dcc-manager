@@ -1,5 +1,6 @@
 'use client';
 import { memo,useState,type FormEvent,type MouseEvent } from 'react';
+import {GmSurvivalDesk} from './gm-survival-desk';
 import {CombatActionPanel} from './combat-action-panel';
 import {CombatActionHistory} from './combat-action-history';
 import {DeferredDetails} from './deferred-details';
@@ -23,6 +24,7 @@ function CombatDesk({campaignId,floor,entries,snapshot,authoring,pending,save,on
  return <section aria-label="Combat and Initiative workspace"><h2>Combat &amp; Initiative</h2><p>Official Mob phases and optional PvP initiative use the existing tracker. HP is tracked in Health Bar slots; DR remains a reviewed reference for adjudication.</p>
  {e?.active&&<><div>{e.participants.filter(p=>p.kind==='crawler').map(p=>{const row=entries.find(r=>r.id===p.id);return <button type="button" key={p.id} data-id={p.id} onClick={health} disabled={!row||pending}>{p.name} · HP {row?.healthPercent??'?'}% · Mana {row?.mana??'?'} · existing Health controls</button>;})}</div>{e.participants.filter(p=>p.kind==='monster').map(p=><AdversarySetting floor={floor} key={p.id} entry={p} encounterId={e.id} setting={snapshot.combat.find(s=>s.participantId===p.id)} entries={entries} authoring={authoring} pending={pending} save={save}/>)}</>}
  {e?.active&&<DeferredDetails summary={<summary>Resolve a supported action</summary>}><CombatActionPanel campaignId={campaignId} encounter={e} entries={entries} onPending={actionPending}/></DeferredDetails>}
+ <DeferredDetails summary={<summary>Dying &amp; Recovery</summary>}><GmSurvivalDesk campaignId={campaignId} entries={entries}/></DeferredDetails>
  <DeferredDetails summary={<summary>Confirmed combat history</summary>}><CombatActionHistory campaignId={campaignId} active={active}/></DeferredDetails>
  <EncounterView campaign={{id:campaignId,crawlers:entries.filter(r=>r.number!==undefined).map(r=>({crawler:{id:r.id,name:r.name,ruleset:'tutorial-v1'}}))}} encounter={e} submitAction={encounter} local/>
  {e?.active&&e.mode==='mob'&&authoring&&<CustomAdversary version={e.version} save={save} pending={pending}/>}

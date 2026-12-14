@@ -11,6 +11,8 @@ import { createTutorialPort } from '@/adapters/supabase-tutorial';
 import { executeTutorialCommand } from '@/services/tutorial-commands';
 import { createSaferoomStatusPort } from '@/adapters/supabase-safe-room';
 import { executeSaferoomStatusCommand } from '@/services/safe-room-commands';
+import { createCrawlerRemovalPort } from '@/adapters/supabase-crawler-removal';
+import { executeCrawlerRemoval } from '@/services/crawler-removal';
 
 export async function campaignAction(_previous: CampaignFormState, form: FormData): Promise<CampaignFormState> {
   const user = await requireCurrentUser();
@@ -31,6 +33,8 @@ export async function campaignAction(_previous: CampaignFormState, form: FormDat
       notice = accepting === 'true' ? 'Game Code joining is open.' : 'Game Code joining is paused. Existing members keep access.';
     } else if (form.get('operation') === 'set-saferoom') {
       notice = await executeSaferoomStatusCommand(workspace, form, await createSaferoomStatusPort());
+    } else if (form.get('operation') === 'remove-crawler') {
+      notice = await executeCrawlerRemoval(workspace, form, await createCrawlerRemovalPort());
     } else {
       notice = await executeCampaignCommand(workspace, form, await createCampaignWritePort());
     }

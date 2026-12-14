@@ -1,3 +1,4 @@
+import {survivalStateSchema,survivalState} from '@/domain/survival';
 import { z } from 'zod';
 import type { CampaignWorkspace } from './campaign-workspace';
 import { getCrawlerMaximumHealth } from '@/domain';
@@ -7,7 +8,7 @@ export const rosterEntrySchema=z.object({
   id:z.uuid(),ownerUserId:z.uuid().optional(),version:z.uuid().optional(),name:z.string(),number:z.number().int().positive().optional(),
   floor:z.number().int().min(1).max(18),healthPercent:z.number().min(0).max(100),
   mana:z.number().int().min(0).optional(),maxMana:z.number().int().min(0).optional(),favor:z.number().int().min(0).optional(),
-  effects:z.array(effectChipSchema).max(100).optional(),lastSeen:z.string().nullable().optional(),
+  survival:survivalStateSchema.optional(),effects:z.array(effectChipSchema).max(100).optional(),lastSeen:z.string().nullable().optional(),
 });
 export type GmRosterEntry=z.infer<typeof rosterEntrySchema>;
 export const rosterSnapshotSchema=z.object({serverNow:z.string(),entries:z.array(rosterEntrySchema)});
@@ -30,6 +31,6 @@ export function rosterFromWorkspace(workspace:CampaignWorkspace):GmRosterEntry[]
     return {id:crawler.id,ownerUserId,version:workspace.versions[crawler.id],name:crawler.name,number:tutorial?.number,floor:sheet?.floor??1,
       healthPercent:crawler.ruleset==='tutorial-v1'?crawler.currentSegments*10:Math.round(crawler.currentSegments/getCrawlerMaximumHealth(crawler)*100),
       mana:tutorial?.profile.mana,maxMana:tutorial?.profile.stats.intelligence.enhanced,favor:tutorial?.profile.favor,
-      effects:sheet?.trackedEffects?.filter(e=>e.active).map(({id,name,kind,remainingRounds})=>({id,name,kind,remainingRounds}))??[]};
+      survival:crawler.ruleset==='tutorial-v1'?sheet?.survival??survivalState(crawler.currentSegments,null):undefined,effects:sheet?.trackedEffects?.filter(e=>e.active).map(({id,name,kind,remainingRounds})=>({id,name,kind,remainingRounds}))??[]};
   });
 }

@@ -55,7 +55,8 @@ foreach ($suite in @(
     'gm_roster_permissions',
     'gm_dispatch_permissions',
     'gm_workspace_permissions',
-    'combat_actions_permissions'
+    'combat_actions_permissions',
+    'dying_recovery'
 )) {
     Invoke-TestSql "supabase/tests/$suite.sql"
 }

@@ -1,4 +1,5 @@
 'use client';
+import {survivalLabel,type SurvivalState} from '@/domain/survival';
 
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { readHud } from '@/app/campaign/hud-actions';
@@ -67,10 +68,10 @@ export function Notifications({ campaignId, floor, snapshot, isGm, crawlers, ref
   </>;
 }
 
-export function GameHudShell({ campaignId, floor, isGm, crawlers, initial, initialError, children, crawlerId, crawlerName = 'Your crawler', notes }: {
+export function GameHudShell({ campaignId, floor, isGm, crawlers, initial, initialError, children, crawlerId, crawlerName = 'Your crawler', notes, survival }: {
   campaignId: string; floor: number; isGm: boolean; crawlers: readonly { id: string; name: string }[];
   initial: HudSnapshot | null; initialError: string | null; children: ReactNode;
-  crawlerId?: string; crawlerName?: string; notes?: TutorialNotes;
+  crawlerId?: string; crawlerName?: string; notes?: TutorialNotes; survival?: SurvivalState;
 }) {
   const hud = useHud(campaignId, floor, initial, initialError);
   const [drawer, setDrawer] = useState<'notifications' | 'timer' | 'safe-room' | 'menus' | 'map' | null>(null);
@@ -89,6 +90,7 @@ export function GameHudShell({ campaignId, floor, isGm, crawlers, initial, initi
   return <div className={styles.shell}>
     <nav className={styles.bar} aria-label="Crawler HUD">
       <span className={styles.brand}>DUNGEON SYSTEM <small>Floor {floor}</small></span>
+      {!isGm&&survival&&survival.status!=='alive'&&<strong role="status">{survivalLabel(survival)}</strong>}
       <div className={styles.tools}>
         <button type="button" aria-haspopup="dialog" aria-expanded={drawer === 'notifications'} onClick={showNotifications}>Notifications <span className={styles.badge} aria-label={`${hud.snapshot?.unread ?? 0} unread`}>{hud.snapshot ? hud.snapshot.unread > 99 ? '99+' : hud.snapshot.unread : '—'}</span></button>
         <button type="button" aria-haspopup="dialog" aria-expanded={drawer === 'menus'} onClick={showMenus}>Crawler Menus</button>

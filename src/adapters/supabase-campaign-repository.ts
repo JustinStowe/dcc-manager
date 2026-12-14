@@ -1,3 +1,4 @@
+import {survivalState} from '@/domain/survival';
 import { CrawlerRecordAccessError } from '@/services/crawler-records';
 import { cookies } from 'next/headers';
 import { restoreCrawler, getCampaignRole, type Campaign } from '@/domain';
@@ -65,7 +66,7 @@ export async function loadCampaignWorkspace(userId: string, selectedCampaignId: 
   const gm = requireUuid(field(row, 'gm_user_id')) === userId;
   if (focus && !gm) throw new CrawlerRecordAccessError(403);
   const focusedId = focus ? requireUuid(focus.crawlerId) : null;
-  let crawlerQuery = client.from('dcc_crawlers').select('id,campaign_id,owner_user_id,name,base_segments,constitution,current_segments,version,ruleset,tutorial_profile,crawler_number,inventory,stat_baseline,defense_base,hotlist,learned_skills,crawler_level,dungeon_floor,stat_effects,typed_defenses,base_typed_defenses,tracked_effects,effect_links,advancement,third_floor,progression,selection_menus').eq('campaign_id', campaignId);
+  let crawlerQuery = client.from('dcc_crawlers').select('id,campaign_id,owner_user_id,name,base_segments,constitution,current_segments,version,ruleset,tutorial_profile,crawler_number,inventory,stat_baseline,defense_base,hotlist,learned_skills,crawler_level,dungeon_floor,stat_effects,typed_defenses,base_typed_defenses,tracked_effects,effect_links,advancement,third_floor,progression,selection_menus,survival').eq('campaign_id', campaignId);
   let historyQuery = client.from('dcc_advancement_history').select('id,crawler_id,operation,summary,reason,created_at').eq('campaign_id',campaignId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1000);
   if (focusedId) { crawlerQuery = crawlerQuery.eq('id',focusedId); historyQuery = historyQuery.eq('crawler_id',focusedId); }
   const crawlerRequest = Promise.resolve(crawlerQuery.order('name'));
@@ -109,7 +110,7 @@ export async function loadCampaignWorkspace(userId: string, selectedCampaignId: 
         if(JSON.stringify(combined)!==JSON.stringify(effectiveDefenses(stored,[])))throw new Error('Effect defenses are out of sync.');
         const derived=derivedBaseline(Object.fromEntries(STAT_KEYS.map((key)=>[key,baseline[key].base])) as Record<StatKey,number>,effects);
         if(STAT_KEYS.some((key)=>derived[key].enhanced!==baseline[key].enhanced))throw new Error('Stat modifiers are out of sync. Refresh the sheet.');
-        sheets[crawler.id]={level:bounded(item.crawler_level,1,1000),floor:bounded(item.dungeon_floor,1,18),effects,defenses:stored,baseDefenses,trackedEffects,links:restoreEffectLinks(item.effect_links),advancement:restoreAdvancement(item.advancement,item.crawler_level as number),thirdFloor:restoreThirdFloor(item.third_floor),progression:restoreProgression(item.progression),selectionMenus:restoreSelectionMenus(item.selection_menus)};
+        sheets[crawler.id]={survival:survivalState(crawler.currentSegments,item.survival),level:bounded(item.crawler_level,1,1000),floor:bounded(item.dungeon_floor,1,18),effects,defenses:stored,baseDefenses,trackedEffects,links:restoreEffectLinks(item.effect_links),advancement:restoreAdvancement(item.advancement,item.crawler_level as number),thirdFloor:restoreThirdFloor(item.third_floor),progression:restoreProgression(item.progression),selectionMenus:restoreSelectionMenus(item.selection_menus)};
         const defenseBase = bounded(item.defense_base, 0, 10000);
         const totals = loadoutTotals(baseline, inventories[crawler.id], defenseBase);
         const profile = tutorials[crawler.id].profile;

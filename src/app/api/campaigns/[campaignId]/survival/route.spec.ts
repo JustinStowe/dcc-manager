@@ -1,0 +1,15 @@
+import {beforeEach,expect,it,vi} from 'vitest';
+import {GET,POST} from './route';
+import {SurvivalError} from '@/adapters/supabase-survival';
+import {survivalCommand as command,survivalPreview as preview} from '@/test/survival-fixture';
+import {PG_IDS as I} from '@/test/progression-fixture';
+const h=vi.hoisted(()=>({user:vi.fn(),preview:vi.fn(),commit:vi.fn(),history:vi.fn()}));
+vi.mock('@/adapters/supabase-authentication',()=>({getCurrentUser:h.user}));
+vi.mock('@/adapters/supabase-survival',async original=>({...await original<typeof import('@/adapters/supabase-survival')>(),previewSurvivalCommand:h.preview,commitSurvivalCommand:h.commit,readSurvivalHistory:h.history}));
+const params={params:Promise.resolve({campaignId:I.game})};
+function post(body:unknown={operation:'preview',command},origin='https://game.test'){return new Request('https://game.test/api/survival',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify(body)});}
+beforeEach(()=>{vi.clearAllMocks();h.user.mockResolvedValue({id:I.gm});h.preview.mockResolvedValue(preview);h.commit.mockResolvedValue(undefined);h.history.mockResolvedValue({entries:[],more:false});});
+it('rejects signed-out and foreign-origin requests without touching data',async()=>{h.user.mockResolvedValue(null);expect((await GET(new Request('https://game.test'),params)).status).toBe(401);expect((await POST(post(),params)).status).toBe(401);h.user.mockResolvedValue({id:I.gm});expect((await POST(post(undefined,'https://foreign.test'),params)).status).toBe(403);expect(h.preview).not.toHaveBeenCalled();expect(h.history).not.toHaveBeenCalled();});
+it('requires an exact strict reviewed commit after a read-only preview',async()=>{expect((await POST(post(),params)).status).toBe(200);expect(h.commit).not.toHaveBeenCalled();expect((await POST(post({operation:'commit',command,preview,reviewed:false}),params)).status).toBe(400);expect((await POST(post({operation:'preview',command:{...command,isGm:true}}),params)).status).toBe(400);expect((await POST(post({operation:'commit',command,preview,reviewed:true}),params)).status).toBe(200);expect(h.commit).toHaveBeenCalledExactlyOnceWith(I.game,command,preview);});
+it('keeps history private, bounded and owner-filtered by the database',async()=>{const r=await GET(new Request('https://game.test?before=20'),params);expect(r.headers.get('cache-control')).toBe('private, no-store');expect(h.history).toHaveBeenCalledWith(I.game,'20');expect((await GET(new Request('https://game.test?before=9223372036854775808'),params)).status).toBe(400);h.history.mockRejectedValue(new SurvivalError(403,'Game access required.'));expect((await GET(new Request('https://game.test'),params)).status).toBe(403);});
+it.each([409,503])('preserves rejection/uncertain status %s without a server retry',async status=>{h.commit.mockRejectedValue(new SurvivalError(status,'Changed or unavailable.'));expect((await POST(post({operation:'commit',command,preview,reviewed:true}),params)).status).toBe(status);expect(h.commit).toHaveBeenCalledTimes(1);});

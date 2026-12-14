@@ -1,3 +1,4 @@
+import {survivalStateSchema,survivalState,survivalAfterDamage,type SurvivalState} from './survival';
 import {z} from 'zod';
 import {abilityCheckBonus,canMarkAbility,type LearnedAbility} from './abilities';
 import {healTutorialSlots,tutorialModifier} from './tutorial';
@@ -23,6 +24,7 @@ export const combatCommandSchema=z.strictObject({
 });
 export type CombatCommand=z.infer<typeof combatCommandSchema>;
 export const combatPreviewSchema=z.strictObject({
+ survivalBefore:survivalStateSchema.nullable().optional(),survivalAfter:survivalStateSchema.nullable().optional(),
  actorName:z.string(),targetName:z.string(),ruleName:z.string(),outcome:z.enum(['hit','amazing','critical','miss','heal']),manaBefore:z.number().int(),manaCost:z.number().int(),manaAfter:z.number().int(),
  targetBefore:z.number().int(),targetAfter:z.number().int(),rawDamage:z.number().int(),netDamage:z.number().int(),threshold:z.number().int(),dr:z.number().int(),mark:z.boolean(),effect:z.string().nullable(),rounds:z.number().int().nullable(),reference:z.string(),
 });
@@ -37,10 +39,10 @@ export function supportedCombatRule(a:LearnedAbility):CombatRule|null{
  return null;
 }
 export function attackOutcome(roll:NonNullable<CombatCommand['roll']>){return roll.natural===1?'miss':roll.natural===20?'critical':roll.total>=roll.difficulty+10?'amazing':roll.total>=roll.difficulty?'hit':'miss';}
-export interface CombatTarget {name:string;slots:number;maximum:number;threshold:number;dr:number;defenses:ReturnType<typeof restoreDefenses>;crawler:boolean;size:number}
+export interface CombatTarget {name:string;slots:number;maximum:number;threshold:number;dr:number;defenses:ReturnType<typeof restoreDefenses>;crawler:boolean;size:number;survival?:SurvivalState}
 export function crawlerCombatTarget(r:CrawlerRecord):CombatTarget{
  if(!r.tutorial||!r.loadout||!r.sheet)throw new Error('Choose an official adventurer.');
- return {name:r.entry.crawler.name,slots:r.entry.crawler.currentSegments,maximum:10,threshold:tutorialModifier(r.tutorial.profile.stats.constitution.enhanced),dr:loadoutTotals(r.loadout.baseline,r.inventory,r.loadout.defenseBase).dr,defenses:r.sheet.defenses??{},crawler:true,size:r.sheet.thirdFloor?.selected?.size??4};
+ return {survival:r.sheet.survival??survivalState(r.entry.crawler.currentSegments,null),name:r.entry.crawler.name,slots:r.entry.crawler.currentSegments,maximum:10,threshold:tutorialModifier(r.tutorial.profile.stats.constitution.enhanced),dr:loadoutTotals(r.loadout.baseline,r.inventory,r.loadout.defenseBase).dr,defenses:r.sheet.defenses??{},crawler:true,size:r.sheet.thirdFloor?.selected?.size??4};
 }
 export function previewCombatAction(actor:CrawlerRecord,target:CombatTarget,input:CombatCommand):CombatPreview{
  const c=combatCommandSchema.parse(input),r=COMBAT_RULES[c.rule],a=actor.skills?.find(a=>a.id===c.abilityId),profile=actor.tutorial?.profile;
@@ -50,9 +52,10 @@ export function previewCombatAction(actor:CrawlerRecord,target:CombatTarget,inpu
  const cost=c.rule==='rootfoot'?(c.favored?5:6):r.mana??0;
  if(profile.mana<cost)throw new Error('Not enough Mana.');
  if(c.rule!=='rootfoot'&&c.favored)throw new Error('Favored pricing applies only to Rootfoot in this action set.');
- const out:CombatPreview={actorName:actor.entry.crawler.name,targetName:target.name,ruleName:r.name,outcome:'heal',manaBefore:profile.mana,manaCost:cost,manaAfter:profile.mana-cost,targetBefore:target.slots,targetAfter:target.slots,rawDamage:0,netDamage:0,threshold:target.threshold,dr:target.dr,mark:c.rule!=='heal'&&canMarkAbility(a),effect:null,rounds:null,reference:`Core Rulebook p. ${r.page}`};
- if(c.rule==='heal'){if(c.targetId!==c.actorId||c.roll||c.distance!==0||c.npc)throw new Error('Tutorial Heal is self only and needs no roll.');out.targetAfter=healTutorialSlots(target.slots,2);return out;}
- if(c.actorId===c.targetId||target.slots===0||!c.roll)throw new Error('Choose another living target and record the resolved check.');
+ const survival=target.crawler?target.survival??survivalState(target.slots,null):null;
+ const out:CombatPreview={survivalBefore:survival,survivalAfter:survival,actorName:actor.entry.crawler.name,targetName:target.name,ruleName:r.name,outcome:'heal',manaBefore:profile.mana,manaCost:cost,manaAfter:profile.mana-cost,targetBefore:target.slots,targetAfter:target.slots,rawDamage:0,netDamage:0,threshold:target.threshold,dr:target.dr,mark:c.rule!=='heal'&&canMarkAbility(a),effect:null,rounds:null,reference:`Core Rulebook p. ${r.page}`};
+ if(c.rule==='heal'){if(c.targetId!==c.actorId||c.roll||c.distance!==0||c.npc)throw new Error('Tutorial Heal is self only and needs no roll.');if(actor.sheet?.trackedEffects?.some(e=>e.active&&e.name.trim().toLowerCase()==='the taint'))throw new Error('The Taint prevents healing.');out.targetAfter=healTutorialSlots(target.slots,2);return out;}
+ if(c.actorId===c.targetId||target.slots===0&&(c.rule==='rootfoot'||!target.crawler||target.survival?.status!=='dying')||!c.roll)throw new Error('Choose another living target and record the resolved check.');
  if(c.distance>(c.rule==='rootfoot'?30:5))throw new Error('Target outside the supported range.');
  out.outcome=attackOutcome(c.roll);
  if(c.rule==='rootfoot'){
@@ -63,6 +66,6 @@ export function previewCombatAction(actor:CrawlerRecord,target:CombatTarget,inpu
  const dice=(c.rule==='fire-fingers'&&a.rank>=5?2:1)*(out.outcome==='critical'?2:1);
  if(c.roll.dice<dice||c.roll.dice>dice*4)throw new Error(`Enter the rolled total for ${dice}d4, without the Stat Mod.`);
  out.rawDamage=Math.max(0,c.roll.dice+tutorialModifier(profile.stats[c.rule==='dagger'?'strength':'intelligence'].enhanced)+c.roll.adjustment+(out.outcome==='amazing'?(actor.sheet?.floor??1):0));
- if(out.rawDamage){const damage=resolveSlotDamage(target.slots,target.threshold,target.dr,[{type:c.rule==='dagger'?'Piercing':'Fire',amount:out.rawDamage}],target.defenses);out.netDamage=damage.net;out.targetAfter=damage.slots;}return out;
+ if(out.rawDamage){const damage=resolveSlotDamage(target.slots,target.threshold,target.dr,[{type:c.rule==='dagger'?'Piercing':'Fire',amount:out.rawDamage}],target.defenses);out.netDamage=damage.net;out.targetAfter=damage.slots;}if(target.crawler){out.survivalBefore=target.survival??survivalState(target.slots,null);out.survivalAfter=survivalAfterDamage(out.survivalBefore,out.targetAfter,target.threshold,out.netDamage);}return out;
 }
 export function combatCheckHint(actor:CrawlerRecord,ability:LearnedAbility){return actor.tutorial?abilityCheckBonus(ability,actor.tutorial.profile,actor.sheet?.floor??1):null;}

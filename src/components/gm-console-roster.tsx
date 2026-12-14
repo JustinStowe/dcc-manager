@@ -1,6 +1,7 @@
 'use client';
 import { memo,startTransition,useCallback,useOptimistic,type MouseEvent,type FocusEvent,type PointerEvent } from 'react';
 import Link from 'next/link';
+import {survivalLabel,survivalState} from '@/domain/survival';
 import { rosterConnection,type ConnectionStatus,type GmRosterEntry } from '@/services/gm-roster';
 import type { RosterControl } from './roster-quick-controls';
 import { SheetInlineEdit } from './sheet-inline-edit';
@@ -28,6 +29,7 @@ export const RosterCard=memo(function RosterCard({campaignId,entry:e,selected,st
     <Link className={styles.rosterName} data-crawler-id={e.id} onClick={select} onPointerEnter={warm} onFocus={warm} onPointerLeave={cancelPrefetch} prefetch={false} href={`/games/${campaignId}?crawler=${e.id}`} aria-current={selected?'page':undefined}><strong>{e.name}</strong><small>Adventurer Number {e.number===undefined?'· review required':`#${e.number}`}</small></Link>
     <span className={styles.connection} data-status={status}>{CONNECTION_LABELS[status]}</span>
     <button type="button" className={styles.rosterHealth} data-control="health" onClick={control} disabled={!editable||!onControl} aria-label={`Manage health for ${e.name}: ${e.healthPercent}%`}><span>HP {e.healthPercent}%</span><span className={styles.healthSegments} aria-hidden="true">{Array.from({length:10},(_,i)=><span key={i} data-filled={i<Math.round(e.healthPercent/10)}/>)}</span></button>
+    {e.number!==undefined&&e.healthPercent===0&&<small role="status">{survivalLabel(e.survival??survivalState(0,null))}</small>}
     <div className={styles.rosterVitals}>
       {e.mana!==undefined&&<label>Mana <SheetInlineEdit context={context} field="mana" label={`Mana for ${e.name}`} value={e.mana} min={0} max={e.maxMana??e.mana} editable={editable}/><small> / {e.maxMana??'?'}</small></label>}
       {e.favor!==undefined&&<button type="button" data-control="favor" onClick={control} disabled={!editable||!onControl} aria-label={`Manage Favor for ${e.name}: ${e.favor}`}>Favor {e.favor}</button>}
