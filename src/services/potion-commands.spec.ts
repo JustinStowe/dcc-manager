@@ -22,6 +22,17 @@ function form(changes: Record<string, string> = {}) {
 }
 function port() { const calls: InventoryWrite[] = []; return { calls, adapter: { async act(value: InventoryWrite) { calls.push(value); } } }; }
 describe('Potion application boundary', () => {
+  it('allows GM identification of the native Healing Potion effect without spending inventory',async()=>{
+    const w=fixture(GM),p=port();
+    await executeInventoryCommand(w,form({operation:'classify',effect:'healing-five'}),p.adapter);
+    expect(p.calls[0]).toMatchObject({operation:'classify',effect:'healing-five',itemId:ITEM});
+  });
+  it('prevents owner-created Healing Potion authority and generic Consume bypasses',async()=>{
+    const w=fixture(),p=port(),healing={...w,inventories:{[ID]:[{...w.inventories![ID][0],effect:'healing-five' as const}]}};
+    await expect(executeInventoryCommand(healing,form({operation:'consume'}),p.adapter)).rejects.toThrow('supported potion');
+    await expect(executeInventoryCommand(w,form({operation:'add',effect:'healing-five',name:'Fake potion',kind:'consumable',gearSlot:'none',quantity:'999'}),p.adapter)).rejects.toThrow('GM');
+    expect(p.calls).toHaveLength(0);
+  });
   it.each([PLAYER, GM])('owner or GM records one atomic operation: %s', async (user) => {
     const p = port(); await executeInventoryCommand(fixture(user), form({ mana: '999', quantity: '999' }), p.adapter);
     expect(p.calls.length).toBe(1); expect(p.calls[0].operation).toBe('drink-mana'); expect(p.calls[0].item).toBe(null);

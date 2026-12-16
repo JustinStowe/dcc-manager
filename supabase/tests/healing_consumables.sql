@@ -91,11 +91,16 @@ select pg_temp.hnext();
 select pg_temp.pg_assert(pg_temp.hp(pg_temp.hc())->>'actionCost'='1','Current PvP group could not use a potion.');
 select public.dcc_encounter_action(current_setting('dcc_test.pg_game')::uuid,(select version from public.dcc_encounters where campaign_id=current_setting('dcc_test.pg_game')::uuid),'end');
 -- Linked self-effects are never executed as an accidental potion side effect.
+select set_config('dcc_test.real_potion',current_setting('dcc_test.potion'),true);
+select public.dcc_inventory_action(id,version,'add',null,'{"name":"Linked manual tonic","kind":"consumable","effect":"manual","gearSlot":"none","quantity":2,"notes":"Manual linked fixture"}') from public.dcc_crawlers where id=current_setting('dcc_test.actor')::uuid;
+select set_config('dcc_test.potion',(select i->>'id' from public.dcc_crawlers c,jsonb_array_elements(c.inventory) i where c.id=current_setting('dcc_test.actor')::uuid and i->>'name'='Linked manual tonic'),true);
 select public.dcc_template_action(current_setting('dcc_test.pg_game')::uuid,'add',p_definition:='{"name":"Linked tonic","kind":"buff","source":"Fixture","notes":"","remainingRounds":2,"modifiers":{"strength":1,"intelligence":0,"constitution":0,"dexterity":0,"charisma":0},"defenses":{}}',p_policy:='refresh');
 select public.dcc_template_action(current_setting('dcc_test.pg_game')::uuid,'link',p_template_id:=(select id from public.dcc_effect_templates where campaign_id=current_setting('dcc_test.pg_game')::uuid and definition->>'name'='Linked tonic'),p_crawler_id:=id,p_crawler_version:=version,p_kind:='item',p_target:=current_setting('dcc_test.potion')) from public.dcc_crawlers where id=current_setting('dcc_test.actor')::uuid;
 select pg_temp.pg_assert(pg_temp.hi()->'eligible'='false','Linked consumable remained eligible.');
 select pg_temp.pg_error('select pg_temp.hp(pg_temp.hc())','22023');
+select pg_temp.pg_error('select pg_temp.hp(pg_temp.hc(''potion-review'',''{"enabled":true}''))','22023');
 select public.dcc_template_action(current_setting('dcc_test.pg_game')::uuid,'link',p_crawler_id:=id,p_crawler_version:=version,p_kind:='item',p_target:=current_setting('dcc_test.potion')) from public.dcc_crawlers where id=current_setting('dcc_test.actor')::uuid;
+select set_config('dcc_test.potion',current_setting('dcc_test.real_potion'),true);
 -- Genuine received healing ends Dying. Unknown zero / death cannot be healed ordinarily.
 select public.dcc_sheet_action(id,version,'damage','{"parts":[{"type":"Armor Piercing","amount":20}]}') from public.dcc_crawlers where id=current_setting('dcc_test.pg_id')::uuid;
 select pg_temp.pg_assert(pg_temp.hs()#>>'{target,survival,status}'='dying','Expected real Dying.');

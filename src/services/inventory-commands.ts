@@ -37,6 +37,7 @@ export async function executeInventoryCommand(workspace: CampaignWorkspace, form
     name: text(form, 'name'), quantity: Number(text(form, 'quantity')), kind: text(form, 'kind'),
     gearSlot: text(form, 'gearSlot'), notes: form.get('notes') ?? '', ...(form.has('effect') ? { effect: text(form, 'effect') } : {}),
   }) : null;
+  if(operation==='add'&&item?.effect==='healing-five'&&role!=='gm')throw new Error('Ask the GM to identify a standard Healing Potion.');
   let location: EquipmentLocation | null = null;
   if (operation === 'equip') {
     const value = text(form, 'location') as EquipmentLocation;

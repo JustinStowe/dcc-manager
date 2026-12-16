@@ -5,7 +5,7 @@ export const EQUIPMENT_LOCATIONS = ['stored', 'head', 'torso', 'arms', 'legs', '
 export type ItemKind = typeof ITEM_KINDS[number];
 export type GearSlot = typeof GEAR_SLOTS[number];
 export type EquipmentLocation = typeof EQUIPMENT_LOCATIONS[number];
-export const ITEM_EFFECTS = ['manual', 'mana-full'] as const;
+export const ITEM_EFFECTS = ['manual', 'mana-full', 'healing-five'] as const;
 export type ItemEffect = typeof ITEM_EFFECTS[number];
 export interface InventoryItem {
   readonly id: string;
@@ -42,6 +42,7 @@ export function validateItemDraft(value: unknown): ItemDraft {
   const row = object(value);
   const kind = choice(row.kind, ITEM_KINDS);
   const effect = row.effect === undefined ? undefined : choice(row.effect, ITEM_EFFECTS);
+  if (effect === 'healing-five' && (kind !== 'consumable' || row.gearSlot !== 'none')) throw new RangeError('A standard Healing Potion requires a consumable without an equipment slot.');
   if (effect === 'mana-full' && kind !== 'consumable') throw new RangeError('A Mana potion effect requires a consumable.');
   return { name: text(row.name, 120, true), kind, quantity: itemQuantity(row.quantity), notes: text(row.notes, 2000), gearSlot: choice(row.gearSlot, GEAR_SLOTS), ...(effect === undefined ? {} : { effect }) };
 }

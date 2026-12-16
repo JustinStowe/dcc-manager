@@ -25,7 +25,7 @@ export function previewHealing(s:HealingSnapshot,input:HealingCommand):HealingPr
  if(!item)throw new Error('Item unavailable.');
  const out:HealingPreview={actorName:a.name,targetName:t.name,operation:c.operation,healthBefore:t.slots,healthAfter:t.slots,survivalBefore:t.survival,survivalAfter:t.survival,itemName:item.name,quantityBefore:item.quantity,quantityAfter:item.quantity,actionCost:0,interrupt:false,enabled:null,encounterId:s.encounterId,round:s.round};
  if(c.operation==='potion-review'){
-  if(c.enabled&&!item.eligible)throw new Error('Choose an unlinked plain manual consumable without a bandage classification or equipment bonuses.');
+  if(c.enabled&&!item.eligible)throw new Error('Choose an unlinked plain consumable without a bandage classification or equipment bonuses.');
   return {...out,enabled:c.enabled};
  }
  if(a.slots===0)throw new Error('An adventurer at zero Health cannot use or administer a potion.');

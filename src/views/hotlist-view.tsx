@@ -1,4 +1,5 @@
 import type {EffectTemplate,EffectLinks} from '@/domain/effect-templates';
+import {HealingPotionUse} from '@/components/healing-potion-use';
 import {LinkedEffectView} from './linked-effect-view';
 import { QuickSlots } from '@/components/quick-slots';
 import { CampaignForm } from '@/components/campaign-form';
@@ -22,7 +23,7 @@ export function HotlistView({ campaignId, crawlerId, version, hotlist, inventory
     const hidden = <><input type="hidden" name="crawlerId" value={crawlerId} /><input type="hidden" name="version" value={version} /><input type="hidden" name="slot" value={number} /></>;
     const controls = <div className={styles.controlGrid}>
       {entry&&<LinkedEffectView context={{campaignId,crawlerId,version}} kind={entry.kind==='skill'?'spell':'item'} target={entry.target} templates={templates} links={links}/>}
-      {((item?.kind === 'consumable') || skill?.automated) && <CampaignForm key={`use-${number}-${version}`} campaignId={campaignId} submitAction={loadoutAction} label={`Use prepared ${name}`}>
+      {item?.effect==='healing-five'?<HealingPotionUse key={`healing-${item.id}-${version}`} campaignId={campaignId} crawlerId={crawlerId} version={version} itemId={item.id} itemName={item.name}/>:((item?.kind === 'consumable') || skill?.automated) && <CampaignForm key={`use-${number}-${version}`} campaignId={campaignId} submitAction={loadoutAction} label={`Use prepared ${name}`}>
         {hidden}<input type="hidden" name="operation" value="use" />
         <div>{skill ? skill.isHeal ? 'Heal: spend 2 Mana and restore 2 health slots atomically.' : `Spend the reviewed ${skill.manaCost} Mana cost and record an eligible ordinary-use mark. ${links?.[`spell:${skill.id}`]?'Applies its linked self effect in the same save.':'Resolve the Spell’s Check and effects at the table.'}` : item && itemEffect(item) === 'mana-full' ? 'Use one Standard Mana Potion and fully restore Mana atomically.' : item&&links?.[`item:${item.id}`]?'Use one item and apply its linked self effect in the same save.':'Use one item; custom effects remain manual.'}</div>
         <label><input type="checkbox" name="confirmed" value="yes" required /> Conscious, HUD accessible, eligible self effects / successful Checks if required, and Action/Interrupt and potion timing are valid.</label>

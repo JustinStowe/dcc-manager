@@ -1,6 +1,6 @@
 # Dungeon Crawler Carl Manager — Project Plan
 
-Last updated: December 14, 2026
+Last updated: December 16, 2026
 
 ## Goal
 
@@ -81,7 +81,7 @@ part of the active milestone, rather than deferred work.
 | Ongoing Damage & Condition Resolution | Complete; user confirmed migration 040 applied and everything checks out on December 14, 2026; reviewed Burned/Blood Trail, legacy reconciliation, free fatal-damage checks and atomic cleanup |
 | Rest & Resource Recovery | Complete; user confirmed migration 043 applied and everything checks out on December 14, 2026; reviewed rests/mending, usage/effect reconciliation, overlap protection and private history |
 | First Aid & Field Treatment | Complete; user confirmed migration 044 applied and everything checks out on December 14, 2026; standard First Aid ranks 1–4, reviewed bandaging, atomic treatment and owner-filtered history |
-| Healing Consumables | Standard Healing Potions implemented in 045 on December 14, 2026; explicit existing-stack review, atomic five-slot healing/consumption, recipient round checks and private history; hosted migration/acceptance pending |
+| Healing Consumables | Standard potions in 045 plus native inventory/Hotlist/reward integration in 046 (December 16, 2026); GM identification, owner self-use, atomic five-slot healing, shared cadence/receipts and private history; 046 hosted migration/acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -481,13 +481,16 @@ begin at rank 5, so higher ranks and injury treatments remain manual in this set
   confirmed installation and everything checks out on December 14, 2026. The
   detailed GM/player checklist remains in `Docs/FIELD_TREATMENT_SETUP.md`.
 
-## Healing Consumables (045, December 14, 2026)
+## Healing Consumables (045-046, updated December 16, 2026)
 
 Implemented locally; hosted migration and GM/player acceptance remain pending.
-The accepted 044 First Aid and bandage implementation remains intact. This bounded
-workflow lives under **Combat & Initiative → Healing Consumables** and reuses the
-existing inventory commands, Health/Dying lifecycle, reviewed confirmation and
-private history reader. No inventory replacement or new item effect is introduced.
+045 added the GM desk; 046 connects the same workflow to the existing inventory
+item effect, **Use Item**, Hotlist and GM reward fields. The accepted 044 First
+Aid/bandages remain intact. A native `healing-five` effect identifies a standard
+potion; it does not replace inventory or manufacture supplies. Owners may preview
+and confirm their own self-use; GM identification and administration to another
+adventurer remain GM-only. Both entry points use the same atomic rules, timing,
+versioned preview, safe-retry receipts and private history.
 
 Official rules reviewed in `SourceFiles/carl_rpg_core_rulebook_digital_hi-res_081226.pdf`
 (printed pages; PDF index is two pages later): p. 99 defines single-use potions,
@@ -505,7 +508,7 @@ continue to apply. Good, Gold Standard, pet and bespoke potions are not automate
   and shows a real Dying episode ending. Refuse full Health, The Taint, recorded
   death and unreconciled zero Health without spending inventory. Deliberate waste
   and exceptional rulings stay manual.
-- [x] Require GM review of existing plain manual consumables, independently of
+- [x] Require GM review of existing plain consumables, independently of
   their names. Definition fingerprints exclude quantity/location; edited notes,
   kind, effect or bonuses need review again. Reject linked self-effect items and
   prevent dual bandage/potion classification through either workflow. Removing
@@ -526,27 +529,47 @@ continue to apply. Good, Gold Standard, pet and bespoke potions are not automate
   crawler locks, recompute the exact versioned preview and store a safe-retry
   receipt. Simulated downstream healing failure rolls back item spending. Reusing
   an unchanged confirmed request cannot heal/spend twice; changed or stale
-  requests fail. Preserve final-unit Hotlist cleanup through the public inventory
-  command. Retry uncertain acknowledgements without recreating the request.
+  requests fail. Preserve final-unit cleanup through the existing crawler
+  inventory validation and Hotlist triggers. Retry uncertain acknowledgements without recreating the request.
 - [x] Keep raw bindings, full receipts and private reasons GM-only under RLS.
-  Owners get only their own stored history projection: actor inventory, recipient
+  Owners can load only their own self-use pair and get their own history projection: actor inventory, recipient
   Health/survival, or both for self-use. Target private HUD notifications and
   existing invalidations; no party-wide private payload. Defer the desk and its
   reads, load only an explicitly requested pair, and preserve record caching,
   optimistic roster selection and stable game-level state.
-- [x] `npm run check` passes 1,679 tests (five opt-in tests skipped), lint with
-  zero errors/five pre-existing warnings, application and Edge types, and the
-  production build. Preserve concurrent map co-pilot edits without rewriting them.
-- [x] Verify application checks, a fresh migration installation and all 36 SQL
-  suites. The 044→045 saved-data upgrade preserves counts and complete-row hashes
-  in **all 47 existing public tables**, including spent First Aid and Unknown
-  rest-limited usage; new potion bindings/history remain empty.
-- [x] With actual components and RPCs against disposable local data and fixed test
-  authentication, verify classification keeps quantity 2→2 and Health 4→4, then
-  confirmed use changes quantity 2→1 and Health 4→9, with separate private history
-  entries. Inspect Light/Dark rendering; no browser errors or warnings captured.
-- [ ] Apply `202612140045_healing_consumables.sql` after 044 and complete the
-  multi-account/reconnect acceptance in `Docs/HEALING_CONSUMABLES_SETUP.md`.
+- [x] Add `healing-five` to inventory item validation, GM Add Item / identified
+  effect controls, shared GM loot fields and reward displays. The player inventory
+  **Use Item** and prepared Hotlist slot mount one shared potion control with no
+  eager reads. Do not use generic Consume for native Healing Potions; direct
+  legacy consumption is rejected instead of silently spending without healing.
+- [x] Identify GM-added/rewarded native potions and refresh review when the GM
+  explicitly re-identifies an edited definition. Owners cannot grant new native
+  Healing Potions or classify them; GM-authored reward claims preserve their
+  existing reviewed authority. Other-owner/cross-patient snapshots and writes,
+  private notes and full receipts remain inaccessible to players.
+- [x] Migration 046 promotes only unchanged, explicitly reviewed 045 definitions
+  to the native effect and updates their matching fingerprints. No name matching,
+  grants, quantity reset or re-review of stale definitions. A saved-data upgrade
+  checks all **49 existing public tables**: only the intended crawler effect/
+  version and binding metadata change; all 47 unrelated tables are identical.
+  Item IDs, quantities, order, notes, bonuses, Hotlist references, Health, usage,
+  rest state and earlier receipts are preserved. The earlier 044 to 045 test also
+  preserved all 47 then-existing public tables without backfill.
+- [x] `npm run check` passes **1,690 tests**, with five opt-in tests skipped,
+  zero lint errors/five pre-existing warnings, application/Edge type checks and
+  production build. Fresh installation through 046 and all **37 SQL suites** pass,
+  including real owner self-use, review permissions, native reward claim, repeat
+  protection, full Health, edited-definition refusal, combat timing and final-unit
+  Hotlist cleanup. Update the old linked-manual-item fixture to test an actual
+  manual tonic, since an identified native potion correctly rejects linking.
+- [x] Initial 045 browser checks with actual components/RPCs and disposable data
+  verified non-consuming classification, quantity 2 to 1 / Health 4 to 9, private history
+  and Light/Dark rendering. These historical checks do not claim verification of
+  the new 046 inventory UI. The browser access host was unavailable for the 046
+  attempt; component/view tests pass, but interactive hosted acceptance is pending.
+- [ ] Apply 045 after 044 if needed, then
+  `202612160046_inventory_healing_potions.sql`. Complete the inventory/Hotlist,
+  multi-account and reconnect checks in `Docs/HEALING_CONSUMABLES_SETUP.md`.
 
 Recommended next development milestone after acceptance: **Action Economy &
 Interrupts**, including reconciliation for Actions already spent in active
@@ -561,7 +584,7 @@ private projections and fast adventurer switching throughout.
 
 | Order | Milestone | Intended result |
 | --- | --- | --- |
-| 1 — implemented; acceptance pending | Healing Consumables | Standard five-slot potion review and atomic quantity/Health decision in 045; saved stacks preserved |
+| 1 — implemented; acceptance pending | Healing Consumables | Standard potion review, native inventory/Hotlist and atomic quantity/Health decision in 045-046; saved stacks preserved |
 | 2 — recommended next | Action Economy & Interrupts | Add reviewed remaining-Action tracking, official round resets, broader potion cadence integration and a bounded set of Interrupt/reaction workflows; reconcile active encounters without guessing spent Actions |
 | 3 | Broader Weapon & Spell Support | Expand the accepted combat engine with a few verified weapon/spell actions at a time, including applicable ranks, prerequisites, target effects, costs and marks |
 | 4 | Injuries & Advanced Treatment | Extend reviewed injury management and higher-rank First Aid with verified treatment times/cures and existing rest interactions; preserve legacy injuries without retroactive escalation |
@@ -1560,7 +1583,7 @@ manual checks; 008 live database, build, and browser checks remain pending.
 | 2. Lobby, accounts, and shared games | Authentication, Host/Join, codes, per-game roles, ownership, database storage, conflict handling | Host or join games and resume the correct shared crawler from another device | Installed; user reports working |
 | 3. Complete crawler sheets | Human Tutorial entry, official stats/health/Mana/Favor/numbering first; remaining sheet sections afterward | Create and play a game-specific crawler using official rules | Human entry verified; full Core Race/Class selection and custom builds implemented in 019; broader starting-creation modes remain |
 | 4. Skills and spells | Catalogs, assignments, descriptions, usage rules | Manage crawler abilities during play | Learned abilities and self-effect links implemented; broader execution remains |
-| 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects, templates and standard Healing Consumables implemented; 045 hosted acceptance pending |
+| 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects, templates and standard Healing Consumables implemented; 046 inventory integration acceptance pending |
 | 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions, Dying/recovery, reviewed Burned/Blood Trail cleanup, Rest & Resource Recovery and First Aid & Field Treatment complete; Action economy, broader action coverage and advanced treatment remain proposed |
 | 7. Achievements, rewards, and progression | Awards, loot, history, controlled level-up | Award rewards and apply eligible progression | Advancement complete in 015; selection, verified evidence and modular System AI implemented in 019–020 pending hosted/browser acceptance; wider rewards remain |
 | 8. Release readiness | Usability, mobile layout, export/recovery, hosting, broader checks | Use the application reliably for regular sessions | Planned |

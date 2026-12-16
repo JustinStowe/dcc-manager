@@ -55,6 +55,7 @@ export async function executeLoadoutCommand(workspace: CampaignWorkspace, form: 
     } else {
       const item = items.find((candidate) => candidate.id === prepared.target);
       if (!item || item.kind !== 'consumable') throw new RangeError('Use Ready for held equipment; other item effects remain manual.');
+      if(itemEffect(item)==='healing-five')throw new RangeError('Use the reviewed Healing Potion control in inventory or the Hotlist.');
       if (itemEffect(item) === 'mana-full') {
         drinkStandardManaPotion(items, profile, entry.crawler.currentSegments, item.id);
         notice = 'One prepared Mana Potion spent and Mana fully restored.';
