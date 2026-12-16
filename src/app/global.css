@@ -435,9 +435,12 @@ pre {
   padding-left: 1rem;
   padding-right: 1rem;
 }
+/* Keep the disclosure header above its contents in every workspace/theme. */
 details {
-  align-items: center;
-  display: flex;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   margin-top: 1rem;
   padding-left: 1rem;
   padding-right: 1rem;
@@ -449,7 +452,8 @@ details pre > span {
 }
 summary {
   border-radius: 0.5rem;
-  display: flex;
+  display: list-item;
+  min-width: 0;
   font-weight: 400;
   padding: 0.5rem;
   cursor: pointer;

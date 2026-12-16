@@ -82,7 +82,8 @@ part of the active milestone, rather than deferred work.
 | Rest & Resource Recovery | Complete; user confirmed migration 043 applied and everything checks out on December 14, 2026; reviewed rests/mending, usage/effect reconciliation, overlap protection and private history |
 | First Aid & Field Treatment | Complete; user confirmed migration 044 applied and everything checks out on December 14, 2026; standard First Aid ranks 1–4, reviewed bandaging, atomic treatment and owner-filtered history |
 | Healing Consumables | Complete; user confirmed migration 047 applied and everything seems to check out on December 16, 2026; inventory/Hotlist use, automatic shared Healing/Mana cooldowns and condition-derived availability |
-| Action Economy & Interrupts | Implemented in 048 (December 16, 2026); shared two-Action budgets, automatic costs, basic Evade, Shocked forfeiture, GM reconciliation and public party tokens; hosted migration/acceptance pending |
+| Action Economy & Interrupts | Complete; user confirmed migration 048 applied and everything checks out on December 16, 2026; shared Actions, Interrupts, reconciliation and public party tokens |
+| Expanded Weapon & Spell Support | Implemented in 049 (December 16, 2026); Club, Longsword, Rapier, Dirt Clod and Frost Scar at reviewed ranks; existing catalogs, Action budgets and receipts preserved; hosted migration/acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -605,7 +606,8 @@ continue to apply. Good, Gold Standard, pet and bespoke potions are not automate
 
 ## Action Economy & Interrupts (048, December 16, 2026)
 
-Implemented locally; hosted migration and GM/player acceptance remain pending.
+Complete; user confirmed migration 048 is installed and everything checks out
+on December 16, 2026.
 The official Core Rulebook under `SourceFiles` was reviewed before implementation:
 pp. 63-64 establish two Actions and public tokens, pp. 80-82 establish shared
 Interrupt costs and cleanup resets, p. 94 preserves unspent Actions during Dying,
@@ -651,14 +653,64 @@ retain their verified source rules. No new rolls or impairment score are invente
 - [x] Verify 047 -> 048 preserves complete-row hashes/counts in all 50 existing
   public tables. New active counters are Unknown and history empty; historical
   potion receipt replay leaves data/counters unchanged. Prior migrations and
-  unrelated changes are preserved. Interactive browser acceptance remains pending
-  because the browser access host was unavailable during the local attempt.
-- [ ] Apply `202612160048_action_economy.sql` after 047 and complete the GM/player
-  reconciliation, multi-account and visual checks in `Docs/ACTION_ECONOMY_SETUP.md`.
+  unrelated changes are preserved. Browser access was unavailable during the local
+  attempt; the user subsequently confirmed installation and acceptance.
+- [x] Apply `202612160048_action_economy.sql` after 047 and accept the milestone;
+  user confirmed installation and everything checks out on December 16, 2026.
+  The detailed checklist remains in `Docs/ACTION_ECONOMY_SETUP.md`.
 
-After acceptance, the next proposed development milestone remains **Broader
-Weapon & Spell Support**, adding a few source-verified actions at a time on top
-of the shared Action, resource, condition and survival foundations.
+## Expanded Weapon & Spell Support (049, December 16, 2026)
+
+Implemented locally; hosted migration and GM/player acceptance remain pending.
+Reviewed the official Core Rulebook PDF directly, including rendered pages, before
+implementation: printed p. 178 for weapons and pp. 204-205 for the added Spells.
+This is the first bounded expansion, rather than full catalog execution.
+
+| Added action | Supported ranks | Damage / range | Upgrade boundary |
+| --- | --- | --- | --- |
+| Club | 1-9 | 1d6 + Strength Mod Bludgeoning; melee | Rank 5 adds 1d6; Rank 10 Woozy deferred |
+| Longsword | 1-14 | 1d8 + Strength Mod Slashing; melee | Ranks 5 and 10 each add 1d8; Rank 15 Evade buff deferred |
+| Rapier | 1-9 | 1d6 + Dexterity Mod Piercing; melee | Rank 5 adds 1d6; Rank 10 Evade buff deferred |
+| Dirt Clod | 1-9 | 1d2 + Intelligence Mod Bludgeoning; 100 feet; 1 Mana | Rank 5 adds 2d2; Rank 10 Woozy deferred |
+| Frost Scar | 1-4 | 1d4 + Intelligence Mod Ice; melee; 2 Mana | Rank 5 healing restriction and subsequent conditions deferred |
+
+- [x] Add a typed, data-driven combat registry for existing and new supported
+  actions, with SQL/browser parity coverage. Use the entry's die size, rank
+  upgrades, damage Stat, damage type and range throughout preview, UI and commit.
+  Keep Critical base-dice doubling and Amazing Floor damage in existing rules.
+- [x] Reuse catalog awards and learned records as saved. No abilities are awarded,
+  ranks reduced, Hotlists rewritten or custom definitions normalized by migration.
+  Existing standard definitions at supported ranks become eligible automatically;
+  the GM awards missing abilities explicitly and prepares Spells in the Hotlist.
+- [x] Extend the accepted combat dispatcher with migration 049 after 048. Retain
+  GM-only resolution, version checks, exact receipt retries, atomic Mana/marks/
+  typed damage, Dying transitions, staged NPC loot and the outer shared Action
+  transaction. Classify new attack Spells on existing cast/Hotlist paths correctly
+  under Enraged, without double charging nested Actions.
+- [x] Refuse higher-rank secondary upgrades in this resolver before spending
+  anything. Preserve table resolution and existing resource-only cast/Hotlist
+  workflows; using those does not automatically damage a target. Do not use both
+  workflows for the same attempt. Equipment access, situational prerequisites,
+  line of sight, Advantage, special failures and Favor remain GM-reviewed.
+- [x] Update only the existing Combat & Initiative action pane and pure helpers;
+  add no record readers, subscriptions, global navigation or roster mounts.
+  Retain cached adventurer switching and the established preview/confirmation UI.
+- [x] `npm run check`: 1,761 tests passed, five opt-in tests skipped; lint has zero
+  errors/five existing warnings; type checks and production build pass. Fresh
+  installation through 049 and all 40 SQL regression suites pass. Tests cover
+  rank/dice boundaries, range, Rapier's damage Stat, typed immunity on commit,
+  Mana/marks, preview purity, exact retries, private history and nested Action costs.
+- [x] A saved-data 048 -> 049 upgrade preserves complete-row hashes/counts in all
+  52 public tables, including Action counters and history. Replaying five stored
+  combat receipts changes no rows. Earlier migrations and unrelated work remain
+  intact. Interactive browser/multi-account acceptance has not been run locally.
+- [ ] Apply `202612160049_expanded_weapons_spells.sql` after 048, then complete
+  `Docs/EXPANDED_WEAPONS_SPELLS_SETUP.md`, including saved abilities, higher-rank
+  boundaries, new damage types, NPC loot staging and independent account checks.
+
+Next proposed milestone after acceptance: **Injuries & Advanced Treatment**.
+Further weapon/spell batches can add reviewed secondary effects, Armor-Piercing
+Dagger ranks and ranged weapon ammunition/cooldowns on the same foundations.
 
 ## Proposed development sequence after 044
 
@@ -670,8 +722,8 @@ private projections and fast adventurer switching throughout.
 | Order | Milestone | Intended result |
 | --- | --- | --- |
 | 1 — complete | Healing Consumables | User accepted 047; standard potion review, inventory/Hotlist use, atomic quantity/Health updates, automatic cooldowns and saved stacks preserved |
-| 2 — recommended next | Action Economy & Interrupts | Add reviewed remaining-Action tracking, official round resets and a bounded set of Interrupt/reaction workflows; reconcile active encounters without guessing spent Actions |
-| 3 ? recommended after 048 acceptance | Broader Weapon & Spell Support | Expand the accepted combat engine with a few verified weapon/spell actions at a time, including applicable ranks, prerequisites, target effects, costs and marks |
+| 2 - complete | Action Economy & Interrupts | User accepted 048; shared Action/Interrupt budgets, official round resets and existing encounter reconciliation |
+| 3 - implemented; acceptance pending | Expanded Weapon & Spell Support | 049 adds Club, Longsword, Rapier, Dirt Clod and Frost Scar at reviewed ranks, reusing Action costs, damage, marks and saved catalogs |
 | 4 | Injuries & Advanced Treatment | Extend reviewed injury management and higher-rank First Aid with verified treatment times/cures and existing rest interactions; preserve legacy injuries without retroactive escalation |
 | 5 | Session Reliability & Recovery | Strengthen multi-account Realtime, reconnect/retry behaviour, responsive layouts and performance; review existing export/recovery tools and add tested campaign backup/recovery where needed |
 
@@ -1669,7 +1721,7 @@ manual checks; 008 live database, build, and browser checks remain pending.
 | 3. Complete crawler sheets | Human Tutorial entry, official stats/health/Mana/Favor/numbering first; remaining sheet sections afterward | Create and play a game-specific crawler using official rules | Human entry verified; full Core Race/Class selection and custom builds implemented in 019; broader starting-creation modes remain |
 | 4. Skills and spells | Catalogs, assignments, descriptions, usage rules | Manage crawler abilities during play | Learned abilities and self-effect links implemented; broader execution remains |
 | 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects and templates implemented; standard Healing Consumables through 047 complete by user report |
-| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions, Dying/recovery, reviewed Burned/Blood Trail cleanup, Rest & Resource Recovery and First Aid & Field Treatment complete; Action economy implemented in 048 pending acceptance; broader action coverage and advanced treatment remain proposed |
+| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Combat actions, Dying/recovery, Burned/Blood Trail, rest, First Aid, Healing Consumables and Action economy complete; five additional weapon/Spell actions implemented in 049 pending acceptance; advanced treatment remains proposed |
 | 7. Achievements, rewards, and progression | Awards, loot, history, controlled level-up | Award rewards and apply eligible progression | Advancement complete in 015; selection, verified evidence and modular System AI implemented in 019–020 pending hosted/browser acceptance; wider rewards remain |
 | 8. Release readiness | Usability, mobile layout, export/recovery, hosting, broader checks | Use the application reliably for regular sessions | Planned |
 
@@ -1868,3 +1920,21 @@ atomic held-item swaps, and manual preparation of the known Attack Spell.
 - [ ] Add conditional effects, broader spell execution, and a turn/timing engine later.
 
 See `Docs/EQUIPMENT_HOTLIST_SETUP.md` for the reviewed baseline workflow and limits.
+
+## Disclosure layout correction (December 16, 2026)
+
+- Replace the inherited horizontal flex layout on native disclosures with block
+  flow, so click headers stay above expanded content throughout both themes.
+  Keep native disclosure markers for plain summaries and existing custom sheet
+  indicators. Allow long content to wrap and disclosures to shrink in grid panes.
+- Keep each encounter participant's name, initiative and Manage label together
+  in one stable summary above its controls. Opening no longer moves Manage from
+  the right-hand column onto a new left-aligned row. On narrow screens, initiative
+  wraps beneath the name while Manage remains at the upper right.
+- Scope participant card styling to direct list children so nested list items do
+  not inherit the card/grid layout. Preserve deferred mounting, saved drafts,
+  record caching, rules, migrations and unrelated weapon/Spell work.
+- Verification: `npm run check` passes 1,761 tests (five opt-in tests skipped),
+  type checks and production build; lint has zero errors/five existing warnings.
+  `git diff --check` passes. Interactive visual verification was attempted but
+  the browser access host is unavailable. No database migration is needed.

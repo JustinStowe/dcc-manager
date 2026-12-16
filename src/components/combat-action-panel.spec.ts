@@ -23,5 +23,13 @@ describe('GM action preparation and confirmation',()=>{
  it('does no record or combat fetch on initial mount',()=>{render();expect(h.read).not.toHaveBeenCalled();expect(h.preview).not.toHaveBeenCalled();});
  it('loads only the chosen actor and target, then requires a separate confirmation',async()=>{const tree=await prepared();expect(h.read.mock.calls.map(c=>c[1])).toEqual([I.crawler,I.other]);expect(h.preview).toHaveBeenCalledOnce();expect(h.commit).not.toHaveBeenCalled();expect(tree.some(n=>n.props['aria-label']==='Review combat action')).toBe(true);expect(tree.some(n=>n.type==='input'&&n.props.required&&n.props.type==='checkbox')).toBe(true);});
  it('keeps the same frozen request when the commit acknowledgement is lost',async()=>{let tree=await prepared();h.commit.mockRejectedValueOnce(new Error('Connection lost'));await (tree.find(n=>n.type==='form'&&n.props['data-review-only']==='true')!.props.onSubmit as (e:unknown)=>Promise<void>)({preventDefault(){},currentTarget:{}});tree=render();expect(button(tree,'Cancel / reload actor').props.disabled).toBe(true);expect(button(tree,'Back to edit action').props.disabled).toBe(true);await (tree.find(n=>n.type==='form'&&n.props['data-review-only']==='true')!.props.onSubmit as (e:unknown)=>Promise<void>)({preventDefault(){},currentTarget:{}});expect(h.commit.mock.calls[1]).toEqual(h.commit.mock.calls[0]);expect(render().some(n=>n.props['aria-label']==='Review combat action')).toBe(false);expect(h.saved).toHaveBeenCalled();});
+ it('uses the ranged Spell limit and sends the existing reviewed combat command',async()=>{
+  h.read.mockImplementation(async(_game,id)=>{const a=combatActor('dirt-clod',5);return id===I.crawler?a:{...a,entry:{...a.entry,crawler:{...a.entry.crawler,id:I.other,currentSegments:10}}};});
+  h.fields.set('dice','6');h.fields.set('distance','100');
+  const tree=await prepared();
+  expect(tree.some(n=>n.type==='input'&&n.props.name==='distance'&&n.props.max===100)).toBe(true);
+  expect(h.preview.mock.calls[0][1]).toMatchObject({rule:'dirt-clod',distance:100,roll:{dice:6}});
+  expect(h.commit).not.toHaveBeenCalled();
+ });
  it('invalidates a rejected stale review while leaving actor reload available',async()=>{let tree=await prepared();h.commit.mockRejectedValueOnce(new CombatRequestError('Target changed.',409));await (tree.find(n=>n.type==='form'&&n.props['data-review-only']==='true')!.props.onSubmit as (e:unknown)=>Promise<void>)({preventDefault(){},currentTarget:{}});tree=render();expect(tree.some(n=>n.props['aria-label']==='Review combat action')).toBe(false);expect(button(tree,'Cancel / reload actor').props.disabled).toBe(false);});
 });

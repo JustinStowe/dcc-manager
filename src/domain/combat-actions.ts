@@ -6,20 +6,28 @@ import {loadoutTotals} from './loadout';
 import {resolveSlotDamage} from './typed-defenses';
 import {DEFENSE_TYPES,restoreDefenses} from './typed-defenses';
 import type {CrawlerRecord} from '@/services/crawler-records';
-export const COMBAT_RULES={
- dagger:{name:'Dagger',kind:'attack',stat:'dexterity',mana:null,passive:false,maxRank:4,page:178},
- 'fire-fingers':{name:'Fire Fingers',kind:'spell',stat:'intelligence',mana:3,passive:false,maxRank:9,page:205},
- heal:{name:'Heal',kind:'spell',stat:null,mana:2,passive:true,maxRank:1,page:206},
- rootfoot:{name:'Rootfoot',kind:'spell',stat:'intelligence',mana:5,passive:false,maxRank:4,page:211},
-} as const;
+import ruleData from './combat-rules.json';
+import type {StatKey} from './tutorial';
+import type {DefenseType} from './typed-defenses';
+export interface CombatRuleDefinition {
+ readonly name:string; readonly kind:'attack'|'spell'; readonly stat:StatKey|null;
+ readonly mana:number|null; readonly passive:boolean; readonly maxRank:number; readonly page:number; readonly range:number;
+ readonly damage:{readonly sides:number;readonly stat:StatKey;readonly type:DefenseType;readonly rank5:number;readonly rank10:number}|null;
+}
+// Reviewed execution limits are deliberately narrower than the learned catalog.
+export const COMBAT_RULES=ruleData as {readonly [K in keyof typeof ruleData]:CombatRuleDefinition};
+export function combatDamageDice(rule:CombatRule,rank:number):number {
+ const damage=COMBAT_RULES[rule].damage;
+ return damage?1+(rank>=5?damage.rank5:0)+(rank>=10?damage.rank10:0):0;
+}
 export type CombatRule=keyof typeof COMBAT_RULES;
 const defenseFlag=z.strictObject({resistant:z.boolean(),vulnerable:z.boolean(),immune:z.boolean()});
 const defenses=z.partialRecord(z.enum(DEFENSE_TYPES),defenseFlag);
 export const combatCommandSchema=z.strictObject({
  requestId:z.uuid(),encounterId:z.uuid(),encounterVersion:z.uuid(),actorId:z.uuid(),actorVersion:z.uuid(),targetId:z.uuid(),targetVersion:z.uuid().nullable(),
- rule:z.enum(['dagger','fire-fingers','heal','rootfoot']),abilityId:z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/),
- roll:z.strictObject({natural:z.number().int().min(1).max(20),total:z.number().int().min(-1000000).max(1000000),difficulty:z.number().int().min(0).max(1000000),dice:z.number().int().min(0).max(16),adjustment:z.number().int().min(-1000000).max(1000000)}).nullable(),
- distance:z.number().min(0).max(30),favored:z.boolean(),npc:z.strictObject({threshold:z.number().int().min(1).max(1000000),dr:z.number().int().min(0).max(1000000),defenses}).nullable(),
+ rule:z.enum(Object.keys(COMBAT_RULES) as [CombatRule,...CombatRule[]]),abilityId:z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/),
+ roll:z.strictObject({natural:z.number().int().min(1).max(20),total:z.number().int().min(-1000000).max(1000000),difficulty:z.number().int().min(0).max(1000000),dice:z.number().int().min(0).max(64),adjustment:z.number().int().min(-1000000).max(1000000)}).nullable(),
+ distance:z.number().min(0).max(100),favored:z.boolean(),npc:z.strictObject({threshold:z.number().int().min(1).max(1000000),dr:z.number().int().min(0).max(1000000),defenses}).nullable(),
  note:z.string().trim().max(500),conditionsReviewed:z.literal(true),
 });
 export type CombatCommand=z.infer<typeof combatCommandSchema>;
@@ -56,16 +64,17 @@ export function previewCombatAction(actor:CrawlerRecord,target:CombatTarget,inpu
  const out:CombatPreview={survivalBefore:survival,survivalAfter:survival,actorName:actor.entry.crawler.name,targetName:target.name,ruleName:r.name,outcome:'heal',manaBefore:profile.mana,manaCost:cost,manaAfter:profile.mana-cost,targetBefore:target.slots,targetAfter:target.slots,rawDamage:0,netDamage:0,threshold:target.threshold,dr:target.dr,mark:c.rule!=='heal'&&canMarkAbility(a),effect:null,rounds:null,reference:`Core Rulebook p. ${r.page}`};
  if(c.rule==='heal'){if(c.targetId!==c.actorId||c.roll||c.distance!==0||c.npc)throw new Error('Tutorial Heal is self only and needs no roll.');if(actor.sheet?.trackedEffects?.some(e=>e.active&&e.name.trim().toLowerCase()==='the taint'))throw new Error('The Taint prevents healing.');out.targetAfter=healTutorialSlots(target.slots,2);return out;}
  if(c.actorId===c.targetId||target.slots===0&&(c.rule==='rootfoot'||!target.crawler||target.survival?.status!=='dying')||!c.roll)throw new Error('Choose another living target and record the resolved check.');
- if(c.distance>(c.rule==='rootfoot'?30:5))throw new Error('Target outside the supported range.');
+ if(c.distance>r.range)throw new Error('Target outside the supported range.');
  out.outcome=attackOutcome(c.roll);
  if(c.rule==='rootfoot'){
   if(!target.crawler||target.size>4||c.roll.dice!==0||c.roll.adjustment!==0)throw new Error('This Rootfoot workflow supports official crawlers up to Size 4, without damage.');
   if(out.outcome!=='miss'){out.effect='Held (Rootfoot)';out.rounds=2;}return out;
  }
  if(out.outcome==='miss'){if(c.roll.dice!==0||c.roll.adjustment!==0)throw new Error('Misses have no damage roll.');return out;}
- const dice=(c.rule==='fire-fingers'&&a.rank>=5?2:1)*(out.outcome==='critical'?2:1);
- if(c.roll.dice<dice||c.roll.dice>dice*4)throw new Error(`Enter the rolled total for ${dice}d4, without the Stat Mod.`);
- out.rawDamage=Math.max(0,c.roll.dice+tutorialModifier(profile.stats[c.rule==='dagger'?'strength':'intelligence'].enhanced)+c.roll.adjustment+(out.outcome==='amazing'?(actor.sheet?.floor??1):0));
- if(out.rawDamage){const damage=resolveSlotDamage(target.slots,target.threshold,target.dr,[{type:c.rule==='dagger'?'Piercing':'Fire',amount:out.rawDamage}],target.defenses);out.netDamage=damage.net;out.targetAfter=damage.slots;}if(target.crawler){out.survivalBefore=target.survival??survivalState(target.slots,null);out.survivalAfter=survivalAfterDamage(out.survivalBefore,out.targetAfter,target.threshold,out.netDamage);}return out;
+ const damageSpec=r.damage!;
+ const dice=combatDamageDice(c.rule,a.rank)*(out.outcome==='critical'?2:1);
+ if(c.roll.dice<dice||c.roll.dice>dice*damageSpec.sides)throw new Error(`Enter the rolled total for ${dice}d${damageSpec.sides}, without the Stat Mod.`);
+ out.rawDamage=Math.max(0,c.roll.dice+tutorialModifier(profile.stats[damageSpec.stat].enhanced)+c.roll.adjustment+(out.outcome==='amazing'?(actor.sheet?.floor??1):0));
+ if(out.rawDamage){const damage=resolveSlotDamage(target.slots,target.threshold,target.dr,[{type:damageSpec.type,amount:out.rawDamage}],target.defenses);out.netDamage=damage.net;out.targetAfter=damage.slots;}if(target.crawler){out.survivalBefore=target.survival??survivalState(target.slots,null);out.survivalAfter=survivalAfterDamage(out.survivalBefore,out.targetAfter,target.threshold,out.netDamage);}return out;
 }
 export function combatCheckHint(actor:CrawlerRecord,ability:LearnedAbility){return actor.tutorial?abilityCheckBonus(ability,actor.tutorial.profile,actor.sheet?.floor??1):null;}

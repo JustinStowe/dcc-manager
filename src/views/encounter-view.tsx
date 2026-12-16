@@ -40,9 +40,11 @@ export function EncounterView({ campaign, encounter, submitAction=encounterActio
             ? encounter.phase !== 'cleanup' && (encounter.phase === 'crawler-reaction' || encounter.phase === 'crawler-action' ? entry.kind === 'crawler' : entry.kind === 'monster')
             : encounter.currentParticipantId !== null && entry.initiative !== null && entry.initiative === encounter.participants.find((p) => p.id === encounter.currentParticipantId)?.initiative;
           return <li key={entry.id} className={active ? styles.encounterCurrent : undefined}>
+          <details className={styles.encounterManage}><summary>
           <span className={styles.encounterName}>{active && <span className={styles.encounterMarker} aria-label={encounter.mode === 'mob' ? 'Acting group' : 'Current turn'}>▶</span>}<strong>{entry.name}</strong> <small>{entry.kind}</small></span>
           <span className={styles.encounterInitiative}>Initiative <strong>{entry.initiative ?? '—'}</strong></span>
-          <details className={styles.encounterManage}><summary>Manage</summary>
+            <span className={styles.encounterManageLabel}>Manage</span>
+          </summary>
           {entry.kind === 'monster' && creature && <div className={styles.creatureWriteup}>
             <h3>{creature.name}</h3>
             <p>{creature.classification} · Level {creature.level} · {creature.source === 'core' ? 'Core Rulebook' : creature.source === 'toolkit' ? 'Game Master’s Toolkit' : 'Par for the Course'}, PDF p. {creature.pdfPage}</p>

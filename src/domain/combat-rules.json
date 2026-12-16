@@ -1,0 +1,143 @@
+{
+  "dagger": {
+    "name": "Dagger",
+    "kind": "attack",
+    "stat": "dexterity",
+    "mana": null,
+    "passive": false,
+    "maxRank": 4,
+    "page": 178,
+    "range": 5,
+    "damage": {
+      "sides": 4,
+      "stat": "strength",
+      "type": "Piercing",
+      "rank5": 0,
+      "rank10": 0
+    }
+  },
+  "fire-fingers": {
+    "name": "Fire Fingers",
+    "kind": "spell",
+    "stat": "intelligence",
+    "mana": 3,
+    "passive": false,
+    "maxRank": 9,
+    "page": 205,
+    "range": 5,
+    "damage": {
+      "sides": 4,
+      "stat": "intelligence",
+      "type": "Fire",
+      "rank5": 1,
+      "rank10": 0
+    }
+  },
+  "heal": {
+    "name": "Heal",
+    "kind": "spell",
+    "stat": null,
+    "mana": 2,
+    "passive": true,
+    "maxRank": 1,
+    "page": 206,
+    "range": 0,
+    "damage": null
+  },
+  "rootfoot": {
+    "name": "Rootfoot",
+    "kind": "spell",
+    "stat": "intelligence",
+    "mana": 5,
+    "passive": false,
+    "maxRank": 4,
+    "page": 211,
+    "range": 30,
+    "damage": null
+  },
+  "club": {
+    "name": "Club",
+    "kind": "attack",
+    "stat": "strength",
+    "mana": null,
+    "passive": false,
+    "maxRank": 9,
+    "page": 178,
+    "range": 5,
+    "damage": {
+      "sides": 6,
+      "stat": "strength",
+      "type": "Bludgeoning",
+      "rank5": 1,
+      "rank10": 0
+    }
+  },
+  "longsword": {
+    "name": "Longsword",
+    "kind": "attack",
+    "stat": "strength",
+    "mana": null,
+    "passive": false,
+    "maxRank": 14,
+    "page": 178,
+    "range": 5,
+    "damage": {
+      "sides": 8,
+      "stat": "strength",
+      "type": "Slashing",
+      "rank5": 1,
+      "rank10": 1
+    }
+  },
+  "rapier": {
+    "name": "Rapier",
+    "kind": "attack",
+    "stat": "dexterity",
+    "mana": null,
+    "passive": false,
+    "maxRank": 9,
+    "page": 178,
+    "range": 5,
+    "damage": {
+      "sides": 6,
+      "stat": "dexterity",
+      "type": "Piercing",
+      "rank5": 1,
+      "rank10": 0
+    }
+  },
+  "dirt-clod": {
+    "name": "Dirt Clod",
+    "kind": "spell",
+    "stat": "intelligence",
+    "mana": 1,
+    "passive": false,
+    "maxRank": 9,
+    "page": 204,
+    "range": 100,
+    "damage": {
+      "sides": 2,
+      "stat": "intelligence",
+      "type": "Bludgeoning",
+      "rank5": 2,
+      "rank10": 0
+    }
+  },
+  "frost-scar": {
+    "name": "Frost Scar",
+    "kind": "spell",
+    "stat": "intelligence",
+    "mana": 2,
+    "passive": false,
+    "maxRank": 4,
+    "page": 205,
+    "range": 5,
+    "damage": {
+      "sides": 4,
+      "stat": "intelligence",
+      "type": "Ice",
+      "rank5": 0,
+      "rank10": 0
+    }
+  }
+}
