@@ -1,0 +1,7 @@
+import {CombatRequestError} from './browser-combat-actions';
+import {actionHistorySchema,actionPreviewSchema,actionSnapshotSchema,type ActionCommand,type ActionPreview} from '@/domain/action-economy';
+async function request(game:string,query:string,body?:unknown,signal?:AbortSignal){const response=await fetch(`/api/campaigns/${encodeURIComponent(game)}/actions${query}`,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',signal,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const value=await response.json();if(!response.ok)throw new CombatRequestError(value.error??'Action request rejected.',response.status);return value;}
+export async function loadAction(game:string,signal?:AbortSignal){return actionSnapshotSchema.parse(await request(game,'',undefined,signal));}
+export async function requestActionPreview(game:string,command:ActionCommand){return actionPreviewSchema.parse((await request(game,'',{operation:'preview',command})).preview);}
+export async function requestActionCommit(game:string,command:ActionCommand,preview:ActionPreview){await request(game,'',{operation:'commit',command,preview,reviewed:true});}
+export async function requestActionHistory(game:string,before?:string,signal?:AbortSignal){return actionHistorySchema.parse(await request(game,`?history=true${before?`&before=${encodeURIComponent(before)}`:''}`,undefined,signal));}

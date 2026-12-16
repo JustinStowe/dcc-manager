@@ -82,6 +82,7 @@ part of the active milestone, rather than deferred work.
 | Rest & Resource Recovery | Complete; user confirmed migration 043 applied and everything checks out on December 14, 2026; reviewed rests/mending, usage/effect reconciliation, overlap protection and private history |
 | First Aid & Field Treatment | Complete; user confirmed migration 044 applied and everything checks out on December 14, 2026; standard First Aid ranks 1–4, reviewed bandaging, atomic treatment and owner-filtered history |
 | Healing Consumables | Complete; user confirmed migration 047 applied and everything seems to check out on December 16, 2026; inventory/Hotlist use, automatic shared Healing/Mana cooldowns and condition-derived availability |
+| Action Economy & Interrupts | Implemented in 048 (December 16, 2026); shared two-Action budgets, automatic costs, basic Evade, Shocked forfeiture, GM reconciliation and public party tokens; hosted migration/acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -602,12 +603,62 @@ continue to apply. Good, Gold Standard, pet and bespoke potions are not automate
   December 16, 2026. The inventory/Hotlist, multi-account and reconnect checklist
   remains in `Docs/HEALING_CONSUMABLES_SETUP.md`.
 
-Recommended next development milestone: **Action Economy &
-Interrupts**, including reconciliation for Actions already spent in active
-encounters and remaining-Action / Interrupt accounting before expanding combat automation.
-Proposed only; review the official Action, round and Interrupt rules before
-implementation. Start with the existing supported combat and recovery actions,
-including Shocked forfeiture, and preserve the accepted potion cooldowns.
+## Action Economy & Interrupts (048, December 16, 2026)
+
+Implemented locally; hosted migration and GM/player acceptance remain pending.
+The official Core Rulebook under `SourceFiles` was reviewed before implementation:
+pp. 63-64 establish two Actions and public tokens, pp. 80-82 establish shared
+Interrupt costs and cleanup resets, p. 94 preserves unspent Actions during Dying,
+and p. 97 defines Shocked/Paralyzed/Enraged. Potion, First Aid and bandage costs
+retain their verified source rules. No new rolls or impairment score are invented.
+
+- [x] Add a per-encounter/crawler round budget, Evade declaration and version, with
+  GM-only raw state/receipt tables under RLS. Public party projections contain
+  only names, remaining counts and Evade declarations; private actor data and
+  commands remain owner/GM-only. History is owner-filtered and excludes GM notes.
+- [x] Seed existing active participants as Unknown without rewriting crawlers,
+  usage, inventory, potion cooldowns or earlier receipts. GM preview/confirmation
+  reconciles verified remaining Actions and Evade status. New encounters begin
+  with two; late arrivals stay Unknown. Removing/re-adding does not refill them.
+- [x] Reset participating budgets after actual cleanup/new-round advancement and
+  clear Evade once. Phase changes/PvP next-group changes do not refill the pool.
+  Preserve the stored remainder at zero Health; received healing enables the
+  remaining Actions without granting more. Inactive/outside-combat participants
+  have no combat-budget debit; applicable actor-condition restrictions still apply.
+- [x] Integrate one-Action costs with supported combat actions, Healing/Mana Potions,
+  First Aid attempts, bandages, legacy spell casts and Hotlist Use/Ready. Reuse the
+  installed resource/effect commands with private nested-call accounting: a Hotlist
+  Heal or bandage treatment charges once. Replays, stale commands and failed
+  transactions cannot double debit or partially apply resources. Preserve existing
+  permission/conflict checks before checking the new budget.
+- [x] Add basic one-Action Evade declarations in Mob reaction, covering separate
+  table-resolved Checks against incoming Attacks that round. Add Shocked forfeiture
+  that spends one available Action and ends Shocked atomically. Unconscious,
+  Paralyzed, zero Health and Enraged restrictions are enforced. Record other
+  resolved Attack/Move/Retrieve/Other Actions manually; a free Step is not another Move.
+- [x] Keep source-specific free Evades, bonus Actions, broader Interrupts and
+  out-of-turn PvP reactions as GM rulings/future supported workflows. Hotlist
+  reference assignment, equipment bookkeeping and direct Health/Mana corrections
+  do not guess a physical Action. Do not manually record an automatic cost twice.
+- [x] Add a compact Actions pane to Combat & Initiative and player sheets near the
+  Hotlist. Reuse private-desk reads, edit guards, retry-safe reviewed decisions and
+  bounded history. Pause inactive/hidden reads. The GM records pane does not mount
+  this reader; preserve optimistic selection, cached records and stable game state.
+- [x] `npm run check` passes 1,734 tests (five opt-in checks skipped), lint with
+  zero errors/five existing warnings, type checks and production build. Fresh
+  installation through 048 and all 39 SQL suites pass. Independent combat-test
+  scenarios now start new rounds while retaining their resource/rollback checks.
+- [x] Verify 047 -> 048 preserves complete-row hashes/counts in all 50 existing
+  public tables. New active counters are Unknown and history empty; historical
+  potion receipt replay leaves data/counters unchanged. Prior migrations and
+  unrelated changes are preserved. Interactive browser acceptance remains pending
+  because the browser access host was unavailable during the local attempt.
+- [ ] Apply `202612160048_action_economy.sql` after 047 and complete the GM/player
+  reconciliation, multi-account and visual checks in `Docs/ACTION_ECONOMY_SETUP.md`.
+
+After acceptance, the next proposed development milestone remains **Broader
+Weapon & Spell Support**, adding a few source-verified actions at a time on top
+of the shared Action, resource, condition and survival foundations.
 
 ## Proposed development sequence after 044
 
@@ -620,7 +671,7 @@ private projections and fast adventurer switching throughout.
 | --- | --- | --- |
 | 1 — complete | Healing Consumables | User accepted 047; standard potion review, inventory/Hotlist use, atomic quantity/Health updates, automatic cooldowns and saved stacks preserved |
 | 2 — recommended next | Action Economy & Interrupts | Add reviewed remaining-Action tracking, official round resets and a bounded set of Interrupt/reaction workflows; reconcile active encounters without guessing spent Actions |
-| 3 | Broader Weapon & Spell Support | Expand the accepted combat engine with a few verified weapon/spell actions at a time, including applicable ranks, prerequisites, target effects, costs and marks |
+| 3 ? recommended after 048 acceptance | Broader Weapon & Spell Support | Expand the accepted combat engine with a few verified weapon/spell actions at a time, including applicable ranks, prerequisites, target effects, costs and marks |
 | 4 | Injuries & Advanced Treatment | Extend reviewed injury management and higher-rank First Aid with verified treatment times/cures and existing rest interactions; preserve legacy injuries without retroactive escalation |
 | 5 | Session Reliability & Recovery | Strengthen multi-account Realtime, reconnect/retry behaviour, responsive layouts and performance; review existing export/recovery tools and add tested campaign backup/recovery where needed |
 
@@ -1618,7 +1669,7 @@ manual checks; 008 live database, build, and browser checks remain pending.
 | 3. Complete crawler sheets | Human Tutorial entry, official stats/health/Mana/Favor/numbering first; remaining sheet sections afterward | Create and play a game-specific crawler using official rules | Human entry verified; full Core Race/Class selection and custom builds implemented in 019; broader starting-creation modes remain |
 | 4. Skills and spells | Catalogs, assignments, descriptions, usage rules | Manage crawler abilities during play | Learned abilities and self-effect links implemented; broader execution remains |
 | 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects and templates implemented; standard Healing Consumables through 047 complete by user report |
-| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions, Dying/recovery, reviewed Burned/Blood Trail cleanup, Rest & Resource Recovery and First Aid & Field Treatment complete; Action economy, broader action coverage and advanced treatment remain proposed |
+| 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions, Dying/recovery, reviewed Burned/Blood Trail cleanup, Rest & Resource Recovery and First Aid & Field Treatment complete; Action economy implemented in 048 pending acceptance; broader action coverage and advanced treatment remain proposed |
 | 7. Achievements, rewards, and progression | Awards, loot, history, controlled level-up | Award rewards and apply eligible progression | Advancement complete in 015; selection, verified evidence and modular System AI implemented in 019–020 pending hosted/browser acceptance; wider rewards remain |
 | 8. Release readiness | Usability, mobile layout, export/recovery, hosting, broader checks | Use the application reliably for regular sessions | Planned |
 

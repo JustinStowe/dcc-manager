@@ -1,3 +1,4 @@
+import {ActionEconomyPanel} from '@/components/action-economy-panel';
 import { DeferredMount } from '@/components/deferred-mount';
 import type {EffectTemplate} from '@/domain/effect-templates';
 import { SheetSection } from '@/components/sheet-section';
@@ -47,6 +48,7 @@ export function TutorialSheetView({ crawler, profile, number, version, isGm, inv
         </dl>
       </div>
     </header>
+    {!isGm&&<ActionEconomyPanel campaignId={crawler.campaignId}/>}
     {loadout && <HotlistView campaignId={crawler.campaignId} crawlerId={crawler.id} version={version} hotlist={loadout.hotlist} inventory={inventory} profile={profile} healthSlots={crawler.currentSegments} learned={learned} templates={templates} links={metadata?.links} />}
     <div className={styles.sheetBody}>
       <SheetAttributes context={context} profile={profile} isGm={isGm} />

@@ -1,0 +1,10 @@
+import {beforeEach,expect,it,vi} from 'vitest';
+import {commitAction} from './supabase-action-economy';
+import {actionCommand,actionPreview} from '@/test/action-economy-fixture';
+import {PG_IDS as I} from '@/test/progression-fixture';
+const h=vi.hoisted(()=>({rpc:vi.fn()}));
+vi.mock('next/headers',()=>({cookies:vi.fn().mockResolvedValue({})}));
+vi.mock('@/utils/supabase/server',()=>({createClient:()=>({rpc:h.rpc})}));
+beforeEach(()=>vi.clearAllMocks());
+it.each(['returned','thrown'])('keeps the receipt uncertain after a %s connection failure',async mode=>{if(mode==='returned')h.rpc.mockResolvedValue({error:{code:'',message:'Response lost'}});else h.rpc.mockRejectedValue(new TypeError('fetch failed'));await expect(commitAction(I.game,actionCommand,actionPreview)).rejects.toMatchObject({status:503});expect(h.rpc).toHaveBeenCalledTimes(1);});
+it.each([['42501',403],['40001',409],['22023',400]])('preserves database status %s without retries',async(code,status)=>{h.rpc.mockResolvedValue({error:{code,message:'Review action.'}});await expect(commitAction(I.game,actionCommand,actionPreview)).rejects.toMatchObject({status});});

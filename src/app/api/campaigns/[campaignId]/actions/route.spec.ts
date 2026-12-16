@@ -1,0 +1,16 @@
+import {beforeEach,expect,it,vi} from 'vitest';
+import {GET,POST} from './route';
+import {ActionError} from '@/adapters/supabase-action-economy';
+import {actionCommand as command,actionPreview as preview,actionSnapshot} from '@/test/action-economy-fixture';
+import {PG_IDS as I} from '@/test/progression-fixture';
+const h=vi.hoisted(()=>({user:vi.fn(),snapshot:vi.fn(),history:vi.fn(),preview:vi.fn(),commit:vi.fn()}));
+vi.mock('@/adapters/supabase-authentication',()=>({getCurrentUser:h.user}));
+vi.mock('@/adapters/supabase-action-economy',async original=>({...await original<typeof import('@/adapters/supabase-action-economy')>(),readAction:h.snapshot,readActionHistory:h.history,previewActionCommand:h.preview,commitAction:h.commit}));
+const params={params:Promise.resolve({campaignId:I.game})};
+function post(body:unknown={operation:'preview',command},origin='https://game.test'){return new Request('https://game.test/api/action',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify(body)});}
+beforeEach(()=>{vi.clearAllMocks();h.user.mockResolvedValue({id:I.gm});h.snapshot.mockResolvedValue(actionSnapshot);h.history.mockResolvedValue({entries:[],more:false});h.preview.mockResolvedValue(preview);h.commit.mockResolvedValue(undefined);});
+it('rejects signed-out and cross-origin requests before private reads',async()=>{h.user.mockResolvedValue(null);expect((await GET(new Request('https://game.test'),params)).status).toBe(401);h.user.mockResolvedValue({id:I.gm});expect((await POST(post(undefined,'https://elsewhere.test'),params)).status).toBe(403);expect(h.snapshot).not.toHaveBeenCalled();expect(h.preview).not.toHaveBeenCalled();});
+it('uses one filtered snapshot, validates cursors and never caches private state',async()=>{const r=await GET(new Request('https://game.test'),params);expect(h.snapshot).toHaveBeenCalledExactlyOnceWith(I.game);expect(r.headers.get('cache-control')).toBe('private, no-store');await GET(new Request('https://game.test?history=true&before=12'),params);expect(h.history).toHaveBeenCalledWith(I.game,'12');expect((await GET(new Request('https://game.test?history=true&before=9223372036854775808'),params)).status).toBe(400);});
+it('never mutates on preview and requires a separate exact reviewed confirmation',async()=>{expect((await POST(post(),params)).status).toBe(200);expect(h.commit).not.toHaveBeenCalled();expect((await POST(post({operation:'commit',command,preview,reviewed:false}),params)).status).toBe(400);expect((await POST(post({operation:'commit',command,preview,reviewed:true}),params)).status).toBe(200);expect(h.commit).toHaveBeenCalledExactlyOnceWith(I.game,command,preview);});
+it('rejects injected authority and malformed versions',async()=>{for(const c of [{...command,isGm:true},{...command,actorVersion:'not-a-uuid'}])expect((await POST(post({operation:'preview',command:c}),params)).status).toBe(400);});
+it.each([403,409,503])('preserves %s with no server retry',async status=>{h.commit.mockRejectedValue(new ActionError(status,'Rejected or unavailable.'));expect((await POST(post({operation:'commit',command,preview,reviewed:true}),params)).status).toBe(status);expect(h.commit).toHaveBeenCalledTimes(1);});

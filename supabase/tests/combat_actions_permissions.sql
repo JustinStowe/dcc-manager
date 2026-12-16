@@ -36,6 +36,8 @@ select set_config('dcc_test.combat_command',jsonb_set(jsonb_set(pg_temp.cc(),'{r
 select pg_temp.pg_assert(pg_temp.cp(current_setting('dcc_test.combat_command')::jsonb) @> '{"outcome":"miss","targetAfter":9,"manaCost":3}'::jsonb,'Miss calculation changed.');
 select pg_temp.ca(current_setting('dcc_test.combat_command')::jsonb,pg_temp.cp(current_setting('dcc_test.combat_command')::jsonb));
 select pg_temp.pg_error('select pg_temp.cp(pg_temp.cc())','22023');
+-- A new scenario begins in the following round after the two Fire Fingers uses.
+select pg_temp.next_phase();select pg_temp.next_phase();select pg_temp.next_phase();select pg_temp.next_phase();select pg_temp.next_phase();
 -- Learn and prepare the reviewed Rootfoot option. No existing caster was granted it.
 select public.dcc_skill_action(current_setting('dcc_test.pg_id')::uuid,(select version from public.dcc_crawlers where id=current_setting('dcc_test.pg_id')::uuid),'learn-catalog','rootfoot','{"rank":1}');
 select public.dcc_loadout_action(current_setting('dcc_test.pg_id')::uuid,(select version from public.dcc_crawlers where id=current_setting('dcc_test.pg_id')::uuid),'assign',4,'skill',(select x->>'id' from public.dcc_crawlers c,jsonb_array_elements(c.learned_skills) x where c.id=current_setting('dcc_test.pg_id')::uuid and x->>'name'='Rootfoot'));
@@ -68,6 +70,8 @@ select pg_temp.pg_assert((select tutorial_profile->>'mana'='4' and version::text
 reset role;delete from public.dcc_gm_dispatch_drafts where campaign_id=current_setting('dcc_test.pg_game')::uuid;set local role authenticated;
 select pg_temp.ca(current_setting('dcc_test.combat_command')::jsonb,current_setting('dcc_test.combat_preview')::jsonb);select pg_temp.ca(current_setting('dcc_test.combat_command')::jsonb,current_setting('dcc_test.combat_preview')::jsonb);
 select pg_temp.pg_assert((select count(*)=1 and bool_and(status='pending') from public.dcc_gm_dispatch_drafts) and (select count(*)=0 from public.dcc_achievements),'NPC kill failed to stage exactly once or delivered an automatic reward.');
+-- A separate stale-preview scenario starts with a new round budget.
+select pg_temp.next_phase();select pg_temp.next_phase();select pg_temp.next_phase();select pg_temp.next_phase();select pg_temp.next_phase();
 -- Keep attacker/target state locked to the exact reviewed versions.
 select public.dcc_sheet_action(current_setting('dcc_test.pg_id')::uuid,(select version from public.dcc_crawlers where id=current_setting('dcc_test.pg_id')::uuid),'mana','{"value":6}');
 select set_config('dcc_test.combat_command',pg_temp.cc()::text,true);
