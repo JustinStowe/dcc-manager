@@ -24,9 +24,9 @@ select pg_temp.ha(current_setting('dcc_test.cmd')::jsonb,current_setting('dcc_te
 select pg_temp.pg_assert(pg_temp.hi()->>'quantity'='8' and pg_temp.hs()#>>'{target,slots}'='4','Classification changed inventory or Health.');
 -- C44 cannot classify the same stack as bandages, even via its own RPC.
 do $$declare j jsonb;s jsonb;begin s:=public.dcc_treatment_snapshot(current_setting('dcc_test.pg_game')::uuid,current_setting('dcc_test.actor')::uuid,current_setting('dcc_test.pg_id')::uuid);j:=pg_temp.hc('potion-review','{"enabled":true}')-'enabled';j:=j||'{"operation":"bandage-review","enabled":true}';begin perform public.dcc_treatment_commit(current_setting('dcc_test.pg_game')::uuid,j,public.dcc_treatment_preview(current_setting('dcc_test.pg_game')::uuid,j),true);raise exception 'Double classification accepted';exception when invalid_parameter_value then null;end;end$$;
--- Explicit all-potion timing review, exact preview, and exactly-once replay.
-select pg_temp.pg_error('select pg_temp.hp(pg_temp.hc()-''timingReviewed'')','22023');
-select pg_temp.pg_error('select pg_temp.hp(pg_temp.hc()||''{"timingReviewed":false}'')','22023');
+-- Timing is derived from saved state; legacy review flags are not authority.
+select pg_temp.pg_assert(pg_temp.hp(pg_temp.hc()-'timingReviewed')->>'healthAfter'='9','Missing legacy timing flag blocked automatic eligibility.');
+select pg_temp.pg_assert(pg_temp.hp(pg_temp.hc()||'{"timingReviewed":false}')->>'healthAfter'='9','Legacy timing checkbox still required.');
 select set_config('dcc_test.cmd',pg_temp.hc()::text,true);select set_config('dcc_test.preview',pg_temp.hp(current_setting('dcc_test.cmd')::jsonb)::text,true);
 select pg_temp.pg_assert(pg_temp.hs()#>>'{target,slots}'='4' and pg_temp.hi()->>'quantity'='8','Preview consumed/healed.');
 select pg_temp.pg_error('select pg_temp.ha(current_setting(''dcc_test.cmd'')::jsonb,jsonb_set(current_setting(''dcc_test.preview'')::jsonb,''{quantityAfter}'',''0''))','40001');

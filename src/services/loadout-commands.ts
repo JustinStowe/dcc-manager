@@ -1,6 +1,8 @@
 import { getCampaignRole } from '@/domain';
 import { itemEffect, validateInventory } from '@/domain/inventory';
 import { castTutorialHeal } from '@/domain/tutorial';
+import {potionAvailability} from '@/domain/potion-availability';
+import {survivalState} from '@/domain/survival';
 import { drinkStandardManaPotion } from '@/domain/potions';
 import { assignHotlist, bounded, damageAfterDr, loadoutTotals, readyHotlistItem, restoreBaseline, restoreBonuses, restoreHotlist, type GearBonuses, type HotlistEntry } from '@/domain/loadout';
 import { requireUuid, type CampaignWorkspace } from './campaign-workspace';
@@ -41,7 +43,9 @@ export async function executeLoadoutCommand(workspace: CampaignWorkspace, form: 
     if (kind === 'item') target = requireUuid(target);
     restoreHotlist(assignHotlist(loadout.hotlist, slot!, { kind, target } as HotlistEntry), items, profile, workspace.skills?.[crawlerId]);
   } else if (operation === 'use' || operation === 'ready') {
-    if (form.get('confirmed') !== 'yes') throw new RangeError('Confirm HUD access and Action/potion timing with the GM.');
+    const preparedItem=loadout.hotlist[slot!-1];
+    const automaticPotion=operation==='use'&&preparedItem?.kind==='item'&&items.some(i=>i.id===preparedItem.target&&i.effect==='mana-full');
+    if (!automaticPotion&&form.get('confirmed') !== 'yes') throw new RangeError('Confirm HUD access and Action timing with the GM.');
     if (entry.crawler.currentSegments === 0) throw new RangeError('A Dying crawler cannot use their HUD.');
     const prepared = loadout.hotlist[slot! - 1];
     if (!prepared) throw new RangeError('This Hotlist slot is empty.');
@@ -57,6 +61,8 @@ export async function executeLoadoutCommand(workspace: CampaignWorkspace, form: 
       if (!item || item.kind !== 'consumable') throw new RangeError('Use Ready for held equipment; other item effects remain manual.');
       if(itemEffect(item)==='healing-five')throw new RangeError('Use the reviewed Healing Potion control in inventory or the Hotlist.');
       if (itemEffect(item) === 'mana-full') {
+        const availability=potionAvailability(entry.crawler.currentSegments,survivalState(entry.crawler.currentSegments,workspace.sheets?.[crawlerId]?.survival),workspace.sheets?.[crawlerId]?.trackedEffects??[]);
+        if(availability.impaired)throw new RangeError(`Cannot use a potion: ${availability.reasons.join('; ')}.`);
         drinkStandardManaPotion(items, profile, entry.crawler.currentSegments, item.id);
         notice = 'One prepared Mana Potion spent and Mana fully restored.';
       } else notice = workspace.sheets?.[crawlerId]?.links?.[`item:${item.id}`]?'One prepared item spent and linked self effect applied.':'One prepared item spent. Resolve its custom effect at the table.';

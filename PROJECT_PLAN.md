@@ -81,7 +81,7 @@ part of the active milestone, rather than deferred work.
 | Ongoing Damage & Condition Resolution | Complete; user confirmed migration 040 applied and everything checks out on December 14, 2026; reviewed Burned/Blood Trail, legacy reconciliation, free fatal-damage checks and atomic cleanup |
 | Rest & Resource Recovery | Complete; user confirmed migration 043 applied and everything checks out on December 14, 2026; reviewed rests/mending, usage/effect reconciliation, overlap protection and private history |
 | First Aid & Field Treatment | Complete; user confirmed migration 044 applied and everything checks out on December 14, 2026; standard First Aid ranks 1–4, reviewed bandaging, atomic treatment and owner-filtered history |
-| Healing Consumables | Standard potions in 045 plus native inventory/Hotlist/reward integration in 046 (December 16, 2026); GM identification, owner self-use, atomic five-slot healing, shared cadence/receipts and private history; 046 hosted migration/acceptance pending |
+| Healing Consumables | Complete; user confirmed migration 047 applied and everything seems to check out on December 16, 2026; inventory/Hotlist use, automatic shared Healing/Mana cooldowns and condition-derived availability |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -481,16 +481,20 @@ begin at rank 5, so higher ranks and injury treatments remain manual in this set
   confirmed installation and everything checks out on December 14, 2026. The
   detailed GM/player checklist remains in `Docs/FIELD_TREATMENT_SETUP.md`.
 
-## Healing Consumables (045-046, updated December 16, 2026)
+## Healing Consumables (045-047, updated December 16, 2026)
 
-Implemented locally; hosted migration and GM/player acceptance remain pending.
+Complete by user report: migration 047 is applied and everything seems to check
+out, confirmed December 16, 2026. Implementation-time checks and the user's
+acceptance are recorded separately; the detailed acceptance guide remains available.
 045 added the GM desk; 046 connects the same workflow to the existing inventory
 item effect, **Use Item**, Hotlist and GM reward fields. The accepted 044 First
 Aid/bandages remain intact. A native `healing-five` effect identifies a standard
 potion; it does not replace inventory or manufacture supplies. Owners may preview
 and confirm their own self-use; GM identification and administration to another
 adventurer remain GM-only. Both entry points use the same atomic rules, timing,
-versioned preview, safe-retry receipts and private history.
+versioned preview, safe-retry receipts and private history. 047 removes potion
+timing/consciousness attestations and derives eligibility from current state,
+with one automatic combat cooldown shared by Healing and Mana Potions.
 
 Official rules reviewed in `SourceFiles/carl_rpg_core_rulebook_digital_hi-res_081226.pdf`
 (printed pages; PDF index is two pages later): p. 99 defines single-use potions,
@@ -517,14 +521,31 @@ continue to apply. Good, Gold Standard, pet and bespoke potions are not automate
 - [x] In combat require Hotlist readiness, both encounter participants and normal
   Mob crawler-action, pre-damage crawler-reaction Healing Interrupt, or the actor's
   current optional PvP initiative group. Show one Action; require GM verification
-  of remaining Actions, reach, consciousness and impairment. Outside their combat,
+  of remaining Actions and physical reach. Derive actor availability automatically.
+  Outside their combat,
   require a free moment. Out-of-turn PvP Interrupts remain manual.
-- [x] Enforce recorded Healing Potion uses by **recipient + encounter + round**:
-  a use in round 1 next permits round 3, regardless of giver. Require a separate
-  explicit GM timing review of **all** potions, including Mana and manual uses;
-  this milestone does not retrofit the accepted Mana workflow or claim a complete
-  automatic potion ledger. Potion Sickness and overriding unsafe timing remain
-  manual. Do not also use generic Consume or separately apply the same healing.
+- [x] In 047, replace timing checkboxes with a recipient/encounter round ledger
+  shared by Healing Potions and both inventory/Hotlist Mana use. A potion in
+  round 1 blocks either type in rounds 1 and 2 and permits round 3. Outside that
+  adventurer's active combat, skip cooldown enforcement and record no round use.
+  Preserve known active-encounter Healing receipts when installing the ledger;
+  legacy Mana consumption had no history, so round tracking begins at installation.
+  Manual/custom potion uses without an identified supported effect remain manual.
+- [x] Derive potion availability from Health/survival and active tracked conditions
+  (Core pp. 94, 97, 99; Unconscious examples pp. 417, 501). Dying/dead/unknown zero
+  Health, Unconscious/asleep, Paralyzed, Enraged and unresolved Shocked block the
+  actor's potion Action. Ignore inactive/expired effects. Stunned, Held, fatigue,
+  injuries, low positive Health and low Mana do not invent unconsciousness or a
+  blanket potion prohibition. The book provides no separate impairment score.
+  Shocked ends after forfeiting its Action through the existing condition controls;
+  source-specific waking and duration rules remain with their tracked effect.
+- [x] Remove consciousness and timing checkboxes in the GM desk, inventory and
+  Hotlist. Healing self-use loads current state and immediately previews; a single
+  confirm button applies it, without another attestation checkbox. Preserve a
+  pending/uncertain decision against background record replacement. Mana's normal
+  Action timing, Hotlist readiness, impairment and cooldown are enforced server-side.
+  The GM still identifies standard potions and adjudicates untracked physical reach
+  and available Actions; ordinary timing no longer needs player certification.
 - [x] Commit inventory and Health together under campaign/encounter/ordered
   crawler locks, recompute the exact versioned preview and store a safe-retry
   receipt. Simulated downstream healing failure rolls back item spending. Reusing
@@ -555,25 +576,38 @@ continue to apply. Good, Gold Standard, pet and bespoke potions are not automate
   Item IDs, quantities, order, notes, bonuses, Hotlist references, Health, usage,
   rest state and earlier receipts are preserved. The earlier 044 to 045 test also
   preserved all 47 then-existing public tables without backfill.
-- [x] `npm run check` passes **1,690 tests**, with five opt-in tests skipped,
+- [x] `npm run check` passes **1,708 tests**, with five opt-in tests skipped,
   zero lint errors/five pre-existing warnings, application/Edge type checks and
-  production build. Fresh installation through 046 and all **37 SQL suites** pass,
+  production build. Fresh installation through 047 and all **38 SQL suites** pass,
   including real owner self-use, review permissions, native reward claim, repeat
   protection, full Health, edited-definition refusal, combat timing and final-unit
-  Hotlist cleanup. Update the old linked-manual-item fixture to test an actual
+  Hotlist cleanup. Shared-round tests cover Mana-to-Healing and Healing-to-Mana
+  blocking, unrestricted out-of-combat use, condition-specific prohibitions and
+  rollback if the cooldown write fails. Update the old linked-manual-item fixture to test an actual
   manual tonic, since an identified native potion correctly rejects linking.
 - [x] Initial 045 browser checks with actual components/RPCs and disposable data
   verified non-consuming classification, quantity 2 to 1 / Health 4 to 9, private history
   and Light/Dark rendering. These historical checks do not claim verification of
   the new 046 inventory UI. The browser access host was unavailable for the 046
-  attempt; component/view tests pass, but interactive hosted acceptance is pending.
-- [ ] Apply 045 after 044 if needed, then
-  `202612160046_inventory_healing_potions.sql`. Complete the inventory/Hotlist,
-  multi-account and reconnect checks in `Docs/HEALING_CONSUMABLES_SETUP.md`.
+  attempt; component/view tests passed. The user subsequently reported migration
+  047 installed and everything checking out; this does not imply that every
+  individual multi-account/reconnect scenario was independently observed by the agent.
+- [x] Verify the 046-to-047 saved-data upgrade preserves complete-row counts and
+  hashes in **all 49 existing public tables**. The new ledger backfills the known
+  current-encounter Healing round only. No inventory, Health, condition, usage,
+  classification or earlier receipt is rewritten. Preserve prior 046 work and
+  unrelated changes; do not modify already prepared 045/046 migrations.
+- [x] Apply `202612160047_potion_cooldowns_and_availability.sql` and accept the
+  milestone; user confirmed installation and everything seems to check out on
+  December 16, 2026. The inventory/Hotlist, multi-account and reconnect checklist
+  remains in `Docs/HEALING_CONSUMABLES_SETUP.md`.
 
-Recommended next development milestone after acceptance: **Action Economy &
+Recommended next development milestone: **Action Economy &
 Interrupts**, including reconciliation for Actions already spent in active
-encounters and broader potion cadence integration before expanding automation.
+encounters and remaining-Action / Interrupt accounting before expanding combat automation.
+Proposed only; review the official Action, round and Interrupt rules before
+implementation. Start with the existing supported combat and recovery actions,
+including Shocked forfeiture, and preserve the accepted potion cooldowns.
 
 ## Proposed development sequence after 044
 
@@ -584,8 +618,8 @@ private projections and fast adventurer switching throughout.
 
 | Order | Milestone | Intended result |
 | --- | --- | --- |
-| 1 — implemented; acceptance pending | Healing Consumables | Standard potion review, native inventory/Hotlist and atomic quantity/Health decision in 045-046; saved stacks preserved |
-| 2 — recommended next | Action Economy & Interrupts | Add reviewed remaining-Action tracking, official round resets, broader potion cadence integration and a bounded set of Interrupt/reaction workflows; reconcile active encounters without guessing spent Actions |
+| 1 — complete | Healing Consumables | User accepted 047; standard potion review, inventory/Hotlist use, atomic quantity/Health updates, automatic cooldowns and saved stacks preserved |
+| 2 — recommended next | Action Economy & Interrupts | Add reviewed remaining-Action tracking, official round resets and a bounded set of Interrupt/reaction workflows; reconcile active encounters without guessing spent Actions |
 | 3 | Broader Weapon & Spell Support | Expand the accepted combat engine with a few verified weapon/spell actions at a time, including applicable ranks, prerequisites, target effects, costs and marks |
 | 4 | Injuries & Advanced Treatment | Extend reviewed injury management and higher-rank First Aid with verified treatment times/cures and existing rest interactions; preserve legacy injuries without retroactive escalation |
 | 5 | Session Reliability & Recovery | Strengthen multi-account Realtime, reconnect/retry behaviour, responsive layouts and performance; review existing export/recovery tools and add tested campaign backup/recovery where needed |
@@ -1583,7 +1617,7 @@ manual checks; 008 live database, build, and browser checks remain pending.
 | 2. Lobby, accounts, and shared games | Authentication, Host/Join, codes, per-game roles, ownership, database storage, conflict handling | Host or join games and resume the correct shared crawler from another device | Installed; user reports working |
 | 3. Complete crawler sheets | Human Tutorial entry, official stats/health/Mana/Favor/numbering first; remaining sheet sections afterward | Create and play a game-specific crawler using official rules | Human entry verified; full Core Race/Class selection and custom builds implemented in 019; broader starting-creation modes remain |
 | 4. Skills and spells | Catalogs, assignments, descriptions, usage rules | Manage crawler abilities during play | Learned abilities and self-effect links implemented; broader execution remains |
-| 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects, templates and standard Healing Consumables implemented; 046 inventory integration acceptance pending |
+| 5. Inventory, equipment, and effects | Item definitions, owned instances, equipment, traits, supported calculations | Award and manage equipment and its effects | Inventory, equipment, tracked effects and templates implemented; standard Healing Consumables through 047 complete by user report |
 | 6. Encounters and combat | Monsters, encounter setup, initiative, turns, health, statuses | Run combat from a GM dashboard | Four bounded combat actions, Dying/recovery, reviewed Burned/Blood Trail cleanup, Rest & Resource Recovery and First Aid & Field Treatment complete; Action economy, broader action coverage and advanced treatment remain proposed |
 | 7. Achievements, rewards, and progression | Awards, loot, history, controlled level-up | Award rewards and apply eligible progression | Advancement complete in 015; selection, verified evidence and modular System AI implemented in 019–020 pending hosted/browser acceptance; wider rewards remain |
 | 8. Release readiness | Usability, mobile layout, export/recovery, hosting, broader checks | Use the application reliably for regular sessions | Planned |

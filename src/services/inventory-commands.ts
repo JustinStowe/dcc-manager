@@ -1,5 +1,7 @@
 import { getCampaignRole } from '@/domain';
 import { changeInventory, EQUIPMENT_LOCATIONS, ITEM_EFFECTS, validateItemDraft, type InventoryItem, type ItemDraft, type EquipmentLocation, type ItemEffect } from '@/domain/inventory';
+import {potionAvailability} from '@/domain/potion-availability';
+import {survivalState} from '@/domain/survival';
 import { drinkStandardManaPotion } from '@/domain/potions';
 import { requireUuid, type CampaignWorkspace } from './campaign-workspace';
 
@@ -59,7 +61,8 @@ export async function executeInventoryCommand(workspace: CampaignWorkspace, form
   else if (operation === 'equip') changeInventory(current, { operation, location: location!, itemId: itemId! });
   else if (operation === 'classify') changeInventory(current, { operation, effect: effect!, itemId: itemId! });
   else if (operation === 'drink-mana') {
-    if (form.get('confirmed') !== 'yes') throw new RangeError('Confirm the crawler can drink and potion timing is valid.');
+    const availability=potionAvailability(entry.crawler.currentSegments,survivalState(entry.crawler.currentSegments,workspace.sheets?.[crawlerId]?.survival),workspace.sheets?.[crawlerId]?.trackedEffects??[]);
+    if(availability.impaired)throw new RangeError(`Cannot use a potion: ${availability.reasons.join('; ')}.`);
     const profile = workspace.tutorials?.[crawlerId]?.profile;
     if (!profile) throw new Error('Crawler resources could not be loaded. Refresh the campaign.');
     drinkStandardManaPotion(current, profile, entry.crawler.currentSegments, itemId!);

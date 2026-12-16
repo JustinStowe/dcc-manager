@@ -40,8 +40,8 @@ describe('Potion application boundary', () => {
   it('rejects another player', async () => {
     const p = port(); await expect(executeInventoryCommand(fixture(OTHER), form(), p.adapter)).rejects.toThrow('permission'); expect(p.calls.length).toBe(0);
   });
-  it('requires table/timing confirmation', async () => {
-    const p = port(); await expect(executeInventoryCommand(fixture(), form({ confirmed: 'no' }), p.adapter)).rejects.toThrow('Confirm'); expect(p.calls.length).toBe(0);
+  it('automatically validates Mana use without a timing checkbox', async () => {
+    const p=port();await executeInventoryCommand(fixture(),form({confirmed:'no'}),p.adapter);expect(p.calls).toHaveLength(1);
   });
   it('rejects stale versions', async () => {
     const p = port(); await expect(executeInventoryCommand(fixture(), form({ version: OTHER }), p.adapter)).rejects.toThrow('changed'); expect(p.calls.length).toBe(0);

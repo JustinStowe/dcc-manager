@@ -12,7 +12,7 @@ export async function createLoadoutPort(): Promise<LoadoutPort> {
       p_bonuses: input.bonuses, p_baseline: input.baseline, p_amount: input.amount,
     });
     if (error) {
-      if (error.code === '22023') throw new Error('Loadout change rejected. Check prepared targets, resources, gear slots, and bonus limits, then refresh.');
+      if (error.code === '22023') throw new Error(error.message);
       throw campaignDatabaseError(error);
     }
   } };
