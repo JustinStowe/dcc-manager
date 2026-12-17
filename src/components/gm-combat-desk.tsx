@@ -10,6 +10,7 @@ import {GmSurvivalDesk} from './gm-survival-desk';
 import {CombatActionPanel} from './combat-action-panel';
 import {CombatActionHistory} from './combat-action-history';
 import {DeferredDetails} from './deferred-details';
+import {GmLiveCombat} from './gm-live-combat';
 import { EncounterView } from '@/views/encounter-view';
 import { SYNDICATE_TAGS,type GmWorkspaceSnapshot,type WorkspaceCommand } from '@/domain/gm-workspace';
 import { getCreature } from '@/domain/creature-catalog';
@@ -23,12 +24,14 @@ import type { WorkspaceSave } from './gm-loot-forge';
 import type { RosterControl } from './roster-quick-controls';
 function CombatDesk({campaignId,floor,entries,snapshot,authoring,pending,save,onControl,onActionPending,active=false}:{campaignId:string;floor:number;entries:readonly GmRosterEntry[];snapshot:GmWorkspaceSnapshot;authoring:boolean;pending:boolean;save:WorkspaceSave;onActionPending?(value:boolean):void;active?:boolean;onControl(entry:GmRosterEntry,kind:RosterControl):void}){
  const e=snapshot.encounter;
- const tasks=useRef({action:false,manage:false,round:false,rest:false,treatment:false,healing:false,economy:false});
+ const tasks=useRef({action:false,manage:false,round:false,rest:false,treatment:false,healing:false,economy:false,session:false});
  const report=useCallback((key:keyof typeof tasks.current,value:boolean)=>{tasks.current[key]=value;onActionPending?.(Object.values(tasks.current).some(Boolean));},[onActionPending]);
+ const sessionPending=useCallback((value:boolean)=>report('session',value),[report]);
  const actionPending=useCallback((value:boolean)=>report('action',value),[report]),managePending=useCallback((value:boolean)=>report('manage',value),[report]),roundPending=useCallback((value:boolean)=>report('round',value),[report]),restPending=useCallback((value:boolean)=>report('rest',value),[report]),treatmentPending=useCallback((value:boolean)=>report('treatment',value),[report]),healingPending=useCallback((value:boolean)=>report('healing',value),[report]),economyPending=useCallback((value:boolean)=>report('economy',value),[report]);
  async function encounter(_previous:CampaignFormState,form:FormData):Promise<CampaignFormState>{const value=(k:string)=>form.get(k)?String(form.get(k)):null;const command:WorkspaceCommand={operation:'encounter',action:value('operation') as Extract<WorkspaceCommand,{operation:'encounter'}>['action'],version:value('version')??e?.version??null,participantId:value('participantId'),participantIds:value('operation')==='add-crawler'?form.getAll('participantId').map(String):null,catalogId:value('catalogId'),health:value('healthSlots')===null?null:Number(value('healthSlots')),initiative:value('initiative')===null?null:Number(value('initiative')),mode:value('mode') as 'mob'|'pvp'|null,confirmed:value('confirmed')==='yes'};const ok=await save(command);return ok?{error:null,notice:'Encounter saved.'}:{error:'Encounter was not saved. Review the workspace notice and refresh before retrying.',notice:null};}
  function health(event:MouseEvent<HTMLButtonElement>){const target=entries.find(e=>e.id===event.currentTarget.dataset.id);if(target)onControl(target,'health');}
- return <section aria-label="Combat and Initiative workspace"><h2>Combat &amp; Initiative</h2><p>Official Mob phases and optional PvP initiative use the existing tracker. HP is tracked in Health Bar slots; DR remains a reviewed reference for adjudication.</p>
+ return <section aria-label="Combat and Initiative workspace"><h2>Combat &amp; Initiative</h2><p>Official Mob phases and optional PvP initiative use the existing tracker. Health is tracked in Health Bar slots. Automatic mob damage uses a reviewed numeric combat profile; reference-only entries need GM review.</p>
+ <GmLiveCombat campaignId={campaignId} active={active} onPending={sessionPending}/>
  <ActionEconomyPanel campaignId={campaignId} active={active} onPending={economyPending}/>
  {e?.active&&<><div>{e.participants.filter(p=>p.kind==='crawler').map(p=>{const row=entries.find(r=>r.id===p.id);return <button type="button" key={p.id} data-id={p.id} onClick={health} disabled={!row||pending}>{p.name} · HP {row?.healthPercent??'?'}% · Mana {row?.mana??'?'} · existing Health controls</button>;})}</div>{e.participants.filter(p=>p.kind==='monster').map(p=><AdversarySetting floor={floor} key={p.id} entry={p} encounterId={e.id} setting={snapshot.combat.find(s=>s.participantId===p.id)} entries={entries} authoring={authoring} pending={pending} save={save}/>)}</>}
  {e?.active&&<DeferredDetails summary={<summary>Resolve a supported action</summary>}><CombatActionPanel campaignId={campaignId} encounter={e} entries={entries} onPending={actionPending}/></DeferredDetails>}

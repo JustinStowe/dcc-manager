@@ -64,7 +64,8 @@ foreach ($suite in @(
     'inventory_healing_potions',
     'potion_policy',
     'action_economy',
-    'expanded_weapons_spells'
+    'expanded_weapons_spells',
+    'live_combat'
 )) {
     Invoke-TestSql "supabase/tests/$suite.sql"
 }

@@ -1,6 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { TypedDefensesManager } from './typed-defenses-manager';
 import { TypedDefensesView } from '@/views/typed-defenses-view';
+import {DamageBreakdown} from './damage-calculator';
 import { HealthManager } from './health-manager';
 const shared=vi.hoisted(()=>({state:[] as unknown[],cursor:0,save:vi.fn(),pending:false,error:null as string|null}));
 vi.mock('react', async (importOriginal) => ({ ...(await importOriginal<typeof import('react')>()),useState(initial:unknown){const i=shared.cursor++;if(!(i in shared.state))shared.state[i]=typeof initial==='function'?(initial as ()=>unknown)():initial;return [shared.state[i],(value:unknown)=>{shared.state[i]=typeof value==='function'?(value as (old:unknown)=>unknown)(shared.state[i]):value;}];},useRef(initial:unknown){const i=shared.cursor++;if(!(i in shared.state))shared.state[i]={current:initial};return shared.state[i];},useEffect(){},useId(){return 'test-modal';}}));
@@ -15,7 +16,7 @@ const OriginalFormData=globalThis.FormData;
 beforeEach(()=>{shared.state=[];shared.cursor=0;shared.pending=false;shared.error=null;shared.save.mockReset().mockResolvedValue(true);vi.stubGlobal('FormData',class extends OriginalFormData{constructor(form?:{fields?:Record<string,string>}){super();for(const[k,v]of Object.entries(form?.fields??{}))this.set(k,v);}});});
 afterEach(()=>{vi.unstubAllGlobals();});
 function renderText(run:()=>unknown){shared.cursor=0;return text(run());}
-function text(tree:unknown):string {if(Array.isArray(tree))return tree.map(text).join('');if(tree&&typeof tree==='object'&&'props'in tree)return text((tree as Node).props.children);return typeof tree==='string'||typeof tree==='number'?String(tree):'';}
+function text(tree:unknown):string {if(Array.isArray(tree))return tree.map(text).join('');if(tree&&typeof tree==='object'&&'props'in tree){const node=tree as Node;if(node.type===DamageBreakdown)return text(DamageBreakdown(node.props as Parameters<typeof DamageBreakdown>[0]));return text(node.props.children);}return typeof tree==='string'||typeof tree==='number'?String(tree):'';}
 describe('typed defenses UI',()=>{
  it('renders a read-only summary for players and a manager for GM',()=>{const props={context,defenses:{Fire:{resistant:true,vulnerable:false,immune:false}}};expect(nodes(TypedDefensesView({...props,isGm:false})).filter((n)=>n.type===TypedDefensesManager)).toHaveLength(0);expect(nodes(TypedDefensesView({...props,isGm:true})).filter((n)=>n.type===TypedDefensesManager)).toHaveLength(1);expect(text(TypedDefensesView({...props,isGm:false}))).toContain('Half (round down)');});
  it('opens with saved settings and excludes the untyped Armor Piercing entry',async()=>{const run=()=>TypedDefensesManager({context,defenses:{Fire:{resistant:true,vulnerable:false,immune:false}}});let tree=render(run);await call(find(tree,'button','children','Manage typed defenses'),'onClick');tree=render(run);expect(tree.find((n)=>n.props.title==='GM typed defenses')?.props.open).toBe(true);expect(tree.filter((n)=>n.type==='input')).toHaveLength(39);expect(find(tree,'input','name','Fire-resistant').props.defaultChecked).toBe(true);expect(tree.filter((n)=>n.type==='input'&&String(n.props.name).startsWith('Armor Piercing'))).toHaveLength(0);});

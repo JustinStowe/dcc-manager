@@ -1,0 +1,16 @@
+import {beforeEach,it,expect,vi} from 'vitest';
+import {GET,POST} from './route';
+import {getCurrentUser} from '@/adapters/supabase-authentication';
+import {readCombatSession,writeCombatSession,previewSessionDamage,resolveSessionDamage,CombatSessionError} from '@/adapters/supabase-combat-session';
+import {sessionFixture,resolutionFixture,sessionPreviewFixture} from '@/test/combat-session-fixture';
+import {PG_IDS as I} from '@/test/progression-fixture';
+vi.mock('@/adapters/supabase-authentication',()=>({getCurrentUser:vi.fn()}));
+vi.mock('@/adapters/supabase-combat-session',async original=>({...await original<typeof import('@/adapters/supabase-combat-session')>(),readCombatSession:vi.fn(),writeCombatSession:vi.fn(),previewSessionDamage:vi.fn(),resolveSessionDamage:vi.fn()}));
+const context={params:Promise.resolve({campaignId:I.game})};
+function request(value:unknown,origin='http://localhost'){return new Request(`http://localhost/api/campaigns/${I.game}/combat-session`,{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify(value)});}
+beforeEach(()=>{vi.clearAllMocks();vi.mocked(getCurrentUser).mockResolvedValue({id:I.player} as Awaited<ReturnType<typeof getCurrentUser>>);vi.mocked(readCombatSession).mockResolvedValue(sessionFixture());vi.mocked(previewSessionDamage).mockResolvedValue(sessionPreviewFixture());});
+it('serves only the authorized projected snapshot without shared caching',async()=>{const response=await GET(new Request('http://localhost'),context);expect(await response.json()).toEqual(sessionFixture());expect(response.headers.get('Cache-Control')).toBe('private, no-store');});
+it('requires authentication and same-origin JSON writes',async()=>{vi.mocked(getCurrentUser).mockResolvedValue(null);expect((await GET(new Request('http://localhost'),context)).status).toBe(401);expect((await POST(request({},'https://different.example'),context)).status).toBe(403);expect(writeCombatSession).not.toHaveBeenCalled();});
+it('previews without committing and requires the exact explicit review to resolve',async()=>{const command=resolutionFixture();expect((await POST(request({operation:'preview',command}),context)).status).toBe(200);expect(resolveSessionDamage).not.toHaveBeenCalled();expect((await POST(request({operation:'resolve',command,preview:sessionPreviewFixture(),reviewed:false}),context)).status).toBe(400);expect((await POST(request({operation:'resolve',command,preview:sessionPreviewFixture(),reviewed:true}),context)).status).toBe(200);expect(resolveSessionDamage).toHaveBeenCalledWith(I.game,command,sessionPreviewFixture());});
+it('keeps forbidden and stale decisions separate from uncertain failures',async()=>{for(const status of [403,409,503]){vi.mocked(previewSessionDamage).mockRejectedValueOnce(new CombatSessionError(status,'Rejected'));expect((await POST(request({operation:'preview',command:resolutionFixture()}),context)).status).toBe(status);}});
+it('rejects forged command fields and oversized requests',async()=>{expect((await POST(request({operation:'preview',command:{...resolutionFixture(),isGm:true}}),context)).status).toBe(400);expect((await POST(request({data:'a'.repeat(33000)}),context)).status).toBe(413);});

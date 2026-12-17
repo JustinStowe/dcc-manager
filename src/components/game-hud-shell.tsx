@@ -1,4 +1,5 @@
 'use client';
+import {PlayerCombatView} from './player-combat-view';
 import {survivalLabel,type SurvivalState} from '@/domain/survival';
 
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
@@ -109,6 +110,7 @@ export function GameHudShell({ campaignId, floor, isGm, crawlers, initial, initi
         <div className={styles.actions}><button type="button" data-sequence={event.sequence} onClick={viewBanner}>View alerts</button><button type="button" data-sequence={event.sequence} aria-label={`Dismiss ${event.title}`} onClick={dismiss}>×</button></div>
       </aside>)}
     </BannerRegion>
+    {!isGm&&<PlayerCombatView campaignId={campaignId}/>}
     {children}
     <SheetModal open={drawer !== null && drawer !== 'map'} title={drawer === 'timer' ? `Floor ${floor} · Floor Collapse` : drawer === 'safe-room' ? 'Safe Room · Loot & Achievements' : drawer === 'menus' ? 'Crawler Menus' : 'Notifications'} pending={saving} onClose={closeDrawer} className={drawer === 'safe-room' ? rewardStyles.modal : styles.drawer}>
       <fieldset disabled={saving} className={styles.drawerContent}>

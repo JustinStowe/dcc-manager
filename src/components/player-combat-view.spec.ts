@@ -1,0 +1,15 @@
+import {beforeEach,afterEach,it,expect,vi} from 'vitest';
+import {PlayerCombatView} from './player-combat-view';
+import {sessionFixture} from '@/test/combat-session-fixture';
+import type {CombatSession} from '@/domain/combat-session';
+import {PG_IDS as I} from '@/test/progression-fixture';
+const h=vi.hoisted(()=>({snapshot:null as CombatSession|null,save:vi.fn(),states:[] as unknown[],cursor:0}));
+vi.mock('@/controllers/use-combat-session',()=>({useCombatSession:()=>({snapshot:h.snapshot,error:null,pending:false,uncertain:false,save:h.save,refresh:vi.fn()})}));
+vi.mock('react',async original=>({...await original<typeof import('react')>(),useState(initial:unknown){const i=h.cursor++;if(!(i in h.states))h.states[i]=initial;return[h.states[i],(v:unknown)=>h.states[i]=v];}}));
+type Node={type:unknown;props:Record<string,unknown>};function nodes(t:unknown):Node[]{if(Array.isArray(t))return t.flatMap(nodes);if(!t||typeof t!=='object'||!('props'in t))return[];const n=t as Node;return[n,...nodes(n.props.children)];}
+function outer(){return nodes(PlayerCombatView({campaignId:I.game}));}
+function form(){const node=outer().find(n=>typeof n.type==='function'&&n.type.name==='DeclarationForm')!;h.cursor=0;return nodes((node.type as (p:unknown)=>unknown)(node.props));}
+beforeEach(()=>{h.snapshot=sessionFixture();h.states=[];h.cursor=0;h.save.mockReset().mockResolvedValue(true);vi.stubGlobal('FormData',class{get(key:string){return key==='note'?'Dodge!':null;}});});afterEach(()=>vi.unstubAllGlobals());
+it('automatically renders active combat with public qualitative status only',()=>{const tree=outer();expect(tree.some(n=>n.props['aria-label']==='Active combat')).toBe(true);expect(JSON.stringify(tree)).toContain('Wounded');expect(JSON.stringify(tree)).not.toContain('maxHealthSlots');h.snapshot={...sessionFixture(),encounter:null};expect(outer()).toHaveLength(0);});
+it('locks controls outside the actor phase',()=>{h.snapshot={...sessionFixture(),actors:sessionFixture().actors.map(a=>({...a,normal:false}))};expect(form().find(n=>n.type==='button'&&n.props.type==='submit')?.props.disabled).toBe(true);});
+it('submits a targeted reaction without inventing an absent ability ID',async()=>{const s=sessionFixture();h.snapshot={...s,encounter:{...s.encounter!,phase:'crawler-reaction'},actors:s.actors.map(a=>({...a,normal:false,reaction:true})),telegraphs:[{id:I.gm,version:I.version,mobId:I.other,action:'Swing!',targets:[I.crawler],status:'open',resolvedTargets:[],round:1}]};const source=form().find(n=>n.type==='select'&&n.props.value===I.gm)!;(source.props.onChange as (e:unknown)=>void)({target:{value:I.gm}});const tree=form();expect(tree.find(n=>n.type==='button'&&n.props.type==='submit')?.props.disabled).toBe(false);await(tree.find(n=>n.type==='form')!.props.onSubmit as (e:unknown)=>Promise<void>)({preventDefault(){},currentTarget:{reset(){}}});expect(h.save).toHaveBeenCalledWith(expect.objectContaining({operation:'declare',intent:'evade',windowId:I.gm,abilityId:null,targetId:null}),expect.any(Function));});

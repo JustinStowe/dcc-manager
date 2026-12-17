@@ -1,6 +1,6 @@
 # Dungeon Crawler Carl Manager — Project Plan
 
-Last updated: December 16, 2026
+Last updated: December 17, 2026
 
 ## Goal
 
@@ -84,6 +84,7 @@ part of the active milestone, rather than deferred work.
 | Healing Consumables | Complete; user confirmed migration 047 applied and everything seems to check out on December 16, 2026; inventory/Hotlist use, automatic shared Healing/Mana cooldowns and condition-derived availability |
 | Action Economy & Interrupts | Complete; user confirmed migration 048 applied and everything checks out on December 16, 2026; shared Actions, Interrupts, reconciliation and public party tokens |
 | Expanded Weapon & Spell Support | Implemented in 049 (December 16, 2026); Club, Longsword, Rapier, Dirt Clod and Frost Scar at reviewed ranks; existing catalogs, Action budgets and receipts preserved; hosted migration/acceptance pending |
+| Live combat, declarations & configurable GM traits | Implemented in 050 (December 17, 2026); automatic player combat, masked mobs, telegraphs/reactions, bidirectional damage and quick LIVE trait presets; hosted migration/acceptance pending |
 
 The user confirmed the earlier authentication and lobby builds passed checks and
 reported that the game/database flow worked after migrations were applied.
@@ -711,6 +712,74 @@ This is the first bounded expansion, rather than full catalog execution.
 Next proposed milestone after acceptance: **Injuries & Advanced Treatment**.
 Further weapon/spell batches can add reviewed secondary effects, Armor-Piercing
 Dagger ranks and ranged weapon ammunition/cooldowns on the same foundations.
+
+## Live combat, declarations & configurable GM traits (050, December 17, 2026)
+
+The user approved the audited integration plan and required traits to support
+more than melee-hit logic with easy application during LIVE gameplay. Implemented
+locally; hosted migration and GM/player acceptance remain pending.
+
+- [x] Extend existing encounter/GM settings, rather than create a second encounter
+  engine. Add reviewed numeric mob DR, slot threshold, typed defenses, incoming
+  traits and a separately authored public description. Existing profiles remain
+  unreviewed; no text DR, slot value, traits or public stat excerpts are guessed.
+- [x] Add an automatically displayed player combat pane above the retained sheet,
+  showing live owned-crawler vitals, current phase/PvP group, public mob names/descriptions and qualitative
+  damage tiers. SQL builds an explicit public projection; no mob Health numbers,
+  percentages, DR, bonuses, catalog IDs, traits, private notes or raw stat blocks
+  enter player responses. Missing Health remains Unknown, not healthy or defeated.
+- [x] Add owned-crawler Action/reaction declarations with target, learned attack
+  ability/Spell and short note. Lock intent, not resource expenditure. Server-side
+  ownership/participation/phase/window checks prevent late or cross-game commands.
+  The first unanswered addressed reaction is selected automatically. Pass is free;
+  GM-confirmed Evade uses existing once-per-round declarations and Action costs.
+- [x] Add GM telegraphs for one or more crawler targets. Publishing opens the shared
+  crawler-reaction phase; declarations appear alongside each telegraph. Settle
+  reactions, close the window and resolve each target independently, including
+  Miss/Negated. Phase/round changes close stale windows and prevent stale spends.
+- [x] Reuse the existing damage-entry/breakdown components and pure typed calculator
+  across Health and combat. Extract the accepted SQL sheet math into a private
+  shared per-hit helper used by ordinary sheet/Dying damage and the new previews.
+  Preserve per-type DR, Armor Piercing, resistance/vulnerability/immunity, per-hit
+  slot rounding, Dying/recovery, and transactional staged loot on NPC death.
+- [x] Add source-linked, previewed, GM-confirmed damage in both directions. Outgoing
+  declared attempts spend one Action and eligible learned Mana/marks once, including
+  misses. Incoming damage spends no crawler Action. Explicit overrides require a
+  private reason. Exact receipts, locked versions and downstream failure rollback
+  protect Health/resources. Link a matching existing supported-combat receipt
+  instead of charging or applying an already-resolved attempt again.
+- [x] Add reusable incoming trait presets: segment cap with margin bypass, DR bonus,
+  and post-defense damage scaling, each scoped to any/melee/ranged/Spell hits.
+  Save named presets through ordinary fields; apply/remove directly on live mob
+  cards without Prep mode or JSON. Show rule values and calculation notes. The
+  default cap bypasses strictly above margin 10 as requested; it is an explicit GM
+  rule, not an automatically inferred official Goblin trait.
+- [x] Apply attached profiles/traits in the earlier supported-action NPC resolver
+  as well, so that changing entry points cannot bypass a cap. Preserve existing
+  resource-only cast/Hotlist workflows and earlier 035/048/049 receipts. Linked
+  self-effect Spells and unsupported secondary effects retain their existing
+  workflows; the raw-damage form does not invent Check, dice or Favor outcomes.
+- [x] Reuse per-user private Realtime with narrow combat invalidations, reconnect/
+  visibility resync and bounded polling. Live phases/vitals update independently of dirty
+  drafts. Declaration-only invalidations do not reload the broad GM workspace. No extra game navigation, subscriptions or GM record-pane reads are added.
+  Hidden GM combat tabs pause reads; frozen review versions and retained uncertain
+  commands survive refreshes safely. Successful retries complete their original
+  form cleanup, including when the encounter has since ended.
+- [x] `npm run check`: 1,793 tests pass, five opt-in tests skipped; lint has zero
+  errors/five existing warnings; type checks and production build pass. A fresh
+  installation through 050 and all 41 SQL suites pass. Coverage includes public
+  projection/RLS, member-only invalidations, owned declarations, Evade, per-target
+  resolution, cap boundaries, general traits, typed damage, stale/retry decisions,
+  nested costs, forced-debit rollback and linking supported-action receipts.
+- [x] A saved-data 049 -> 050 upgrade preserves existing fields/counts across all
+  52 public tables; only the two intended GM settings columns are added. Five
+  historical combat receipts replay without changing rows or Action counters.
+  New decision/preset tables start empty and profiles remain unreviewed. Prior
+  migrations, disclosure layout corrections and unrelated changes are preserved.
+- [ ] Apply `202612170050_live_combat.sql` after 049 and complete
+  `Docs/LIVE_COMBAT_SETUP.md`, including hosted multi-account Realtime, Network
+  payload inspection, targeting, live trait application and both themes/screens.
+  Interactive browser verification was attempted; the browser host is unavailable.
 
 ## Proposed development sequence after 044
 

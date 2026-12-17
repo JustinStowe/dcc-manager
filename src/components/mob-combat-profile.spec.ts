@@ -1,0 +1,12 @@
+import {beforeEach,afterEach,it,expect,vi} from 'vitest';
+import {MobCombatProfile,CombatTraitLibrary} from './mob-combat-profile';
+import {gmSessionFixture} from '@/test/combat-session-fixture';
+import {BUILTIN_TRAITS} from '@/domain/mob-combat';
+import {PG_IDS as I} from '@/test/progression-fixture';
+const h=vi.hoisted(()=>({state:[] as unknown[],cursor:0,save:vi.fn(),fields:new Map<string,string>()}));
+vi.mock('react',async original=>({...await original<typeof import('react')>(),useState(initial:unknown){const i=h.cursor++;if(!(i in h.state))h.state[i]=initial;return[h.state[i],(v:unknown)=>h.state[i]=v];}}));
+type Node={type:unknown;props:Record<string,unknown>};function nodes(t:unknown):Node[]{if(Array.isArray(t))return t.flatMap(nodes);if(!t||typeof t!=='object'||!('props'in t))return[];const n=t as Node;return[n,...nodes(n.props.children)];}
+const session=()=>({...gmSessionFixture(),presets:[{id:I.gm,version:I.version,trait:BUILTIN_TRAITS[1]}]});
+beforeEach(()=>{h.state=[];h.cursor=0;h.save.mockReset().mockResolvedValue(true);h.fields=new Map();vi.stubGlobal('FormData',class{get(k:string){return h.fields.get(k)??null;}has(k:string){return h.fields.has(k);}});});afterEach(()=>vi.unstubAllGlobals());
+it('applies a selected preset in one click without a Prep-mode dependency',async()=>{const tree=nodes(MobCombatProfile({session:session(),mobId:I.other,pending:false,save:h.save}));const button=tree.find(n=>n.type==='button'&&n.props.children==='Apply preset')!;expect(button.props.disabled).toBe(false);await(button.props.onClick as ()=>Promise<void>)();expect(h.save).toHaveBeenCalledWith(expect.objectContaining({operation:'trait-apply',mobId:I.other,version:I.version,presetId:I.gm}));});
+it('creates a reusable non-melee, non-cap trait through ordinary fields',async()=>{function render(){h.cursor=0;return nodes(CombatTraitLibrary({session:session(),pending:false,save:h.save}));}const rule=render().find(n=>n.type==='select'&&n.props.value==='segment-cap')!;(rule.props.onChange as (e:unknown)=>void)({target:{value:'dr-bonus'}});h.fields=new Map(Object.entries({name:'Ranged ward',scope:'ranged',amount:'7'}));await(render().find(n=>n.type==='form')!.props.onSubmit as (e:unknown)=>Promise<void>)({preventDefault(){},currentTarget:{reset(){}}});expect(h.save).toHaveBeenCalledWith(expect.objectContaining({operation:'preset-save',trait:expect.objectContaining({kind:'dr-bonus',scope:'ranged',amount:7})}),expect.any(Function));});
