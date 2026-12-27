@@ -55,7 +55,7 @@ select pg_temp.encounter_error(format('select public.dcc_encounter_action(%L,%L,
 select pg_temp.encounter_act('add-crawler',current_setting('dcc_test.encounter_crawler')::uuid);
 select pg_temp.encounter_act('add-monster',null,null,null,null,'core-269-1');
 select pg_temp.encounter_assert((select participants->0->>'id'=current_setting('dcc_test.encounter_crawler')
-  and participants->1->>'name'='Bad Llama' and participants->1->>'catalogId'='core-269-1'
+  and participants->1->>'name'=case when to_regclass('dcc_private.encounter_monster_numbers') is null then 'Bad Llama' else 'Bad Llama 1' end and participants->1->>'catalogId'='core-269-1'
   and (participants->1->>'currentHealthSlots')::integer=3 and participants->0->'initiative'='null'::jsonb and current_participant_id is null
   from public.dcc_encounters where campaign_id=current_setting('dcc_test.encounter_game')::uuid),'Mob roster or no-initiative rule incorrect.');
 select set_config('dcc_test.encounter_monster',(select participants->1->>'id' from public.dcc_encounters where campaign_id=current_setting('dcc_test.encounter_game')::uuid),true);

@@ -1,6 +1,6 @@
 # Dungeon Crawler Carl Manager — Project Plan
 
-Last updated: December 17, 2026
+Last updated: December 27, 2026
 
 ## Goal
 
@@ -63,6 +63,7 @@ part of the active milestone, rather than deferred work.
 | GM-controlled level advancement | Complete; user confirmed migration 015, checks, and working in-app advancement on November 25, 2026 |
 | Third Floor Race/Class selection | GM-pushed Floor 3 terminal in 021, reviewed/curated catalog, six personalized AI matches and preserved reconciliation; apply 021 and complete hosted acceptance |
 | Modular System AI (Groq) | Implemented in 020 with strict schemas, legal drafts, suggestions and durable request limits; synthetic live provider test passed; hosted/browser acceptance pending |
+| AI item drafts in Loot & Inventory Forge | Implemented with source-verified table choices, GM review/edit handoff and shared reward request limits; no new migration; hosted acceptance pending |
 | App-wide Light mode / Dark mode themes | Implemented November 26, 2026; persistent browser preference, synchronized windows, themed dialogs and full local checks |
 | GM-pushed Class specialization menus | Implemented in 021 for Floors 6, 9 and 12 with private per-crawler choices and immutable history; GM-authored benefits are applied manually; hosted acceptance pending |
 | HUD Phase 1: notifications, banners and floor timers | Complete; user confirmed migration 022 applied and tests check out on November 27, 2026 |
@@ -2007,3 +2008,56 @@ See `Docs/EQUIPMENT_HOTLIST_SETUP.md` for the reviewed baseline workflow and lim
   type checks and production build; lint has zero errors/five existing warnings.
   `git diff --check` passes. Interactive visual verification was attempted but
   the browser access host is unavailable. No database migration is needed.
+
+## Stable encounter monster numbering (051, December 27, 2026)
+
+- [x] Number every monster from its first addition, including single types:
+  Goblin 1, Goblin 2, Goblin 3, Bad Llama 1. Catalog and GM-authored additions
+  share one transactional allocator, so all GM/player views use the stored label.
+- [x] Keep labels stable through Health changes, defeat, phase updates and removal.
+  Removed numbers are not reused for new participants in that encounter. A fresh
+  encounter restarts numbering. Crawlers are not renamed. Custom numeric names
+  remain base names (Unit 7 becomes Unit 7 1); no trailing digits are guessed away.
+- [x] Add a private allocation table/trigger in migration 051. Label existing
+  active monsters once, invalidate pending encounter previews, and retain IDs,
+  ordering, Health, target links, traits, loot and immutable historical receipts.
+  Keep inactive encounter/history records unchanged. Bound generated labels to
+  the existing display-name length, including UTF-16 surrogate pairs.
+- [x] `npm run check` passes 1,793 tests, type checks and production build; lint
+  has zero errors/five existing warnings. All 42 database suites pass, including
+  numbering, removal, custom monsters, player projections and fresh encounters.
+  Update the earlier catalog test to expect the numbered label when 051 is present.
+  A saved 050 -> 051 audit checks all 56 public tables, allowing only encounter
+  names/version to change; five historical combat receipts replay unchanged.
+- [ ] Apply `202612270051_monster_numbering.sql` after 050. See
+  `Docs/MONSTER_NUMBERING_SETUP.md` for the short live acceptance checklist.
+
+## Rules-constrained AI Forge item drafts (December 27, 2026)
+
+- [x] Review the official core book's equipment rules and item-generation tables:
+  printed pp. 98, 219–220, Tables 38–41. Isolate tier selection counts, Stat/Skill
+  ranges, family/slot restrictions and conservative duplicate-target handling
+  in typed, pure rules helpers. These enforce a reviewed subset of the book's
+  guidelines; unique powers and discretionary mechanics stay GM-authored.
+- [x] Add GM-only Groq item drafting in Prep → Loot & Inventory Forge, with a
+  chosen loot origin tier, family, slot and optional theme. Strict model output
+  selects only approved targets/values. Preview, explicit GM review and the
+  existing editable library form precede saving or assignment. Keep old manual
+  items, saved inventory, pending boxes and unrelated numbering work intact.
+- [x] Automate equipped flat Stat bonuses and clothing +1 DR through the existing
+  fields. Mark Skill bonuses and acquisition-fixed percentage Stat bonuses as
+  manual in both preview and persistent item notes; never mutate trained ranks
+  or freeze a reusable library entry against the wrong recipient. Exclude
+  invented spells, damage, curses, sentience and other unreviewed powers.
+- [x] Reuse the shared reward request lease, existing Groq SDK and server-only
+  configuration, with optional `GROQ_FORGE_MODEL`. One item/click, compact
+  context, at most 800 output tokens, one provider attempt and no hidden retry.
+  Keep previous drafts/inputs on failure, respect cooldowns and cancel abandoned
+  requests. Preserve lazy GM tabs and roster caching; local AI preview forms
+  do not leave the shared Realtime edit guard permanently dirty.
+- [x] `npm run check`: 1,824 tests pass (five opt-in tests skipped), including
+  31 new rules/service/route/controller/UI cases; TypeScript and production
+  build pass. Lint has zero errors and the five existing warnings.
+- [ ] Complete hosted Groq and browser acceptance using
+  `Docs/AI_FORGE_SETUP.md`. No new migration is required. Automated provider
+  tests use mocks; no real AI request or hosted database write was made.
