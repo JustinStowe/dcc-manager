@@ -32,10 +32,11 @@ describe('map terrain presentation', () => {
     expect(visibleTerrain({ ...cell(0, 0), type: undefined, marker: { kind: 'saferoom', label: '', note: '' } }, false)).toBe('saferoom');
   });
   it('previews staged wall changes for GMs only, without altering the live minimap', () => {
-    const s = snapshot([cell(1, 1), cell(2, 1)]);
+    const s = { ...snapshot([cell(1, 1), cell(2, 1)]), version: 'version' };
     s.stages = [{ id: 'stage', version: 'version', summary: '', allowExplored: false, createdAt: '', patch: { action: 'stage_sector', summary: '', requiresGmApproval: true, revealRadiusAroundParty: null, poiCopy: '', gmReminders: [], tileUpdates: [{ x: 2, y: 1, type: 'wall', fog: 'hidden', alwaysVisible: false, label: '', note: '' }], entityUpdates: [], partyMove: null } }];
     expect(mapTerrainView(s, true).outline(1, 1).solid).toBe('e');
     expect(mapTerrainView(s).type(2, 1)).toBe('hall');
+    expect(mapTerrainView({ ...s, version: 'after-save' }, true).type(2, 1)).toBe('hall');
     expect(mapTerrainView({ ...s, canEdit: false }, true).type(2, 1)).toBe('hall');
   });
 });

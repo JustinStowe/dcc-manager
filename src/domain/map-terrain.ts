@@ -18,6 +18,10 @@ export function visibleTerrain(cell: RadarCell | undefined, canEdit: boolean): D
   return cell.revealed || !!cell.marker ? 'hall' : 'unknown';
 }
 export interface TerrainOutline { readonly solid: string; readonly frontier: string }
+/** Outdated drafts remain in the review list, but cannot cover saved map data. */
+export function currentMapStages(snapshot: RadarSnapshot) {
+  return snapshot.canEdit && snapshot.version ? (snapshot.stages ?? []).filter(stage => stage.version === snapshot.version) : [];
+}
 /** A single O(cells + staged updates) lookup shared by full map and minimap.
  * Solid outlines only face known walls/map limits. Fog frontiers stay dashed.
  * Published distant landmarks never imply knowledge of surrounding geometry.
@@ -26,7 +30,7 @@ export function mapTerrainView(snapshot: RadarSnapshot, staging = false) {
   const cells = new Map(snapshot.cells.map(c => [`${c.x}:${c.y}`, c]));
   if (staging && snapshot.canEdit) {
     const seen = new Set<string>();
-    for (const stage of snapshot.stages ?? []) for (const tile of stage.patch.tileUpdates) {
+    for (const stage of currentMapStages(snapshot)) for (const tile of stage.patch.tileUpdates) {
       const key = `${tile.x}:${tile.y}`;
       if (seen.has(key)) continue;
       seen.add(key); cells.set(key, { ...cells.get(key), x: tile.x, y: tile.y, revealed: cells.get(key)?.revealed ?? false, marker: cells.get(key)?.marker ?? null, type: tile.type });

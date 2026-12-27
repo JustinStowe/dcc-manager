@@ -2153,3 +2153,19 @@ See `Docs/EQUIPMENT_HOTLIST_SETUP.md` for the reviewed baseline workflow and lim
 - [ ] Apply `202612270053_bulk_map_terrain.sql` after 052 and complete the saved-map
   acceptance checklist in `Docs/BULK_MAP_TERRAIN_SETUP.md`. No hosted database,
   private browser session or AI provider was accessed during development.
+
+## Bulk map save feedback and stale preview correction (December 27, 2026)
+
+- Show successful/failed bulk saves and the server error beside Apply, rather
+  than only above the map. Catch interrupted saves and retain the selection.
+  Distinguish an uninstalled 053 operation from invalid selection input.
+- Keep bulk selection on saved terrain. Only current-version GM AI drafts may
+  overlay the ordinary full map; stale tile/entity/party previews remain in the
+  review list but no longer cover later manual saves. Players receive no drafts.
+- Add regression coverage for rejected/thrown saves, missing-migration/conflict
+  errors and saved terrain obscured by stale/current selection-mode previews.
+  No migration or database change is introduced by this correction. The reported
+  hosted save error still needs its exact message/migration status to confirm
+  whether another failure remains.
+- Verification: `npm run check` passes 1,884 tests (five opt-in skips), lint with
+  zero errors/five existing warnings, TypeScript and production build.

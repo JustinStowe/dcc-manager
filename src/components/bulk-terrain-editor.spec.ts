@@ -30,6 +30,15 @@ describe('bulk terrain editing controls', () => {
     await call(find(editor(false, true), 'form', 'data-review-only', 'true'), 'onSubmit', { preventDefault() {} }); expect(h.save).not.toHaveBeenCalled();
     await call(find(editor(true), 'button', 'children', 'Use current map version'), 'onClick'); expect(h.review).toHaveBeenCalledOnce();
   });
+  it('reports a rejected or interrupted save beside Apply and retains selection', async () => {
+    h.save.mockResolvedValueOnce(false);
+    await call(find(editor(), 'form', 'data-review-only', 'true'), 'onSubmit', { preventDefault() {} });
+    expect(editor().some(n => n.props.role === 'alert' && String(n.props.children).includes('not confirmed'))).toBe(true);
+    h.save.mockRejectedValueOnce(new Error('offline'));
+    await call(find(editor(), 'form', 'data-review-only', 'true'), 'onSubmit', { preventDefault() {} });
+    expect(editor().some(n => n.props.role === 'alert' && String(n.props.children).includes('interrupted'))).toBe(true);
+    expect(h.clear).not.toHaveBeenCalled();
+  });
   it('highlights selected cells and routes Shift-click to rectangle selection without inspection', async () => {
     const tree = canvas(), button = find(tree, 'button', 'data-index', 9);
     expect(button.props['aria-pressed']).toBe(true); expect(button.props['data-multiselected']).toBe(true);

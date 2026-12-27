@@ -2,7 +2,7 @@
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { partyPosition, radarCoordinate, radarGrid, type RadarSnapshot } from '@/domain/exploration';
 import { SECTOR_TAGS, isPlayerVisible, minimapRadius, visibleSectorTag, withinRadius } from '@/domain/map-visibility';
-import { MAP_TERRAIN, mapTerrainView } from '@/domain/map-terrain';
+import { MAP_TERRAIN, mapTerrainView, currentMapStages } from '@/domain/map-terrain';
 import terrainStyles from '@/styles/map-terrain.module.css';
 import styles from '@/styles/dual-map.module.css';
 import type { MapSelectionControls } from '@/domain/map-selection';
@@ -15,7 +15,8 @@ export function FloorMapCanvas({ snapshot, showPins, disabled, select, annotatio
   multiSelection?: MapSelectionControls;
 }) {
   const party = partyPosition(snapshot), width = snapshot.width ?? snapshot.size, height = snapshot.height ?? snapshot.size, radius = minimapRadius(snapshot);
-  const terrainView = mapTerrainView(snapshot, true);
+  const stages = multiSelection ? [] : currentMapStages(snapshot);
+  const terrainView = mapTerrainView(snapshot, !multiSelection);
   const selection = snapshot.canEdit ? multiSelection : undefined, drag = useMapDragSelection(width, height, selection, disabled);
   function click(event: MouseEvent<HTMLButtonElement>) { if (disabled || drag.wasDrag()) return; const i = Number(event.currentTarget.dataset.index), point = { x: i % width, y: Math.floor(i / width) }; if (selection) selection.choose(point, event.shiftKey); else select(point); }
   function keyboard(event: KeyboardEvent<HTMLButtonElement>) {
@@ -29,9 +30,9 @@ export function FloorMapCanvas({ snapshot, showPins, disabled, select, annotatio
   }
   return <div className={styles.mapScroller}><div className={styles.fullGrid} data-map-grid data-multiselect={!!selection} data-width={width} role="group" aria-label="Full floor tile grid">{radarGrid(snapshot).map((c, index) => {
     const here = c.x === party.x && c.y === party.y, entities = snapshot.entities?.filter(e => e.x === c.x && e.y === c.y) ?? [], pins = showPins ? snapshot.pins?.filter(p => p.x === c.x && p.y === c.y && !p.cleared) ?? [] : [];
-    const staged = snapshot.canEdit ? snapshot.stages?.flatMap(s => s.patch.tileUpdates).find(t => t.x === c.x && t.y === c.y) : undefined;
-    const stagedEntities = snapshot.canEdit ? snapshot.stages?.flatMap(s => s.patch.entityUpdates).filter(e => e.x === c.x && e.y === c.y) ?? [] : [];
-    const stagedParty = snapshot.canEdit && snapshot.stages?.some(s => s.patch.partyMove?.x === c.x && s.patch.partyMove?.y === c.y);
+    const staged = stages.flatMap(s => s.patch.tileUpdates).find(t => t.x === c.x && t.y === c.y);
+    const stagedEntities = stages.flatMap(s => s.patch.entityUpdates).filter(e => e.x === c.x && e.y === c.y);
+    const stagedParty = stages.some(s => s.patch.partyMove?.x === c.x && s.patch.partyMove?.y === c.y);
     const terrain = terrainView.type(c.x, c.y), outline = terrainView.outline(c.x, c.y), explored = isPlayerVisible(c), tag = visibleSectorTag({ ...c, ...(terrain === 'unknown' ? {} : { type: terrain }) }, snapshot.canEdit);
     const badge = tag ? SECTOR_TAGS[tag].badge : terrain === 'wall' ? '' : terrain === 'hall' && c.marker?.kind === 'room' ? 'R' : MAP_TERRAIN[terrain].badge;
     const window = withinRadius(c, party, radius);
