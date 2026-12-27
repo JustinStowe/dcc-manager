@@ -64,6 +64,7 @@ part of the active milestone, rather than deferred work.
 | Third Floor Race/Class selection | GM-pushed Floor 3 terminal in 021, reviewed/curated catalog, six personalized AI matches and preserved reconciliation; apply 021 and complete hosted acceptance |
 | Modular System AI (Groq) | Implemented in 020 with strict schemas, legal drafts, suggestions and durable request limits; synthetic live provider test passed; hosted/browser acceptance pending |
 | AI item drafts in Loot & Inventory Forge | Implemented with source-verified table choices, GM review/edit handoff and shared reward request limits; no new migration; hosted acceptance pending |
+| AI encounter drafts | Catalog-backed Mob compositions and private GM briefings implemented; apply 052 after 051 and complete hosted acceptance |
 | App-wide Light mode / Dark mode themes | Implemented November 26, 2026; persistent browser preference, synchronized windows, themed dialogs and full local checks |
 | GM-pushed Class specialization menus | Implemented in 021 for Floors 6, 9 and 12 with private per-crawler choices and immutable history; GM-authored benefits are applied manually; hosted acceptance pending |
 | HUD Phase 1: notifications, banners and floor timers | Complete; user confirmed migration 022 applied and tests check out on November 27, 2026 |
@@ -2061,3 +2062,94 @@ See `Docs/EQUIPMENT_HOTLIST_SETUP.md` for the reviewed baseline workflow and lim
 - [ ] Complete hosted Groq and browser acceptance using
   `Docs/AI_FORGE_SETUP.md`. No new migration is required. Automated provider
   tests use mocks; no real AI request or hosted database write was made.
+
+## Catalog-backed AI encounter drafts (052, December 27, 2026)
+
+- [x] Review Toolkit p. 14 / PDF p. 18 Table 3 and Core p. 254 / PDF p. 256.
+  Support published 2–7-crawler Mob counts for Weak, Moderate, Strong and the
+  Overwhelming minimum. Treat these as starting guidance, without inventing CR,
+  XP budgets, floor-to-Level scaling or a mathematical balance guarantee.
+- [x] Add Prep → Combat & Initiative AI drafting with party size, strength,
+  catalog Level preference and optional theme. A compact 12-Mob shortlist and
+  strict output produce at most three groups plus nonmechanical GM setup/tactics.
+  Validate all IDs/counts server-side; no invented stats, abilities, loot or maps.
+- [x] Preview/edit compositions before explicit review and one atomic load into
+  a fresh round-1 Mob tracker containing the reviewed number of crawlers. Reject
+  occupied/PvP/later-phase encounters and stale versions. Preserve review edits,
+  freeze uncertain retries and deduplicate successful request replays.
+- [x] In 052, delegate additions to existing encounter actions and 051 numbering;
+  keep source Health and existing crawlers unchanged. Store the briefing behind
+  private-schema permissions/RLS and expose it only in GM workspace snapshots.
+  Player projections and Realtime receive no private setup/tactics.
+- [x] Share reward/Forge leases and a reusable client draft lifecycle. One bounded
+  provider attempt, 1,000 output-token maximum, no hidden retry/fallback. Keep
+  lazy tabs, record caching, manual controls and local edit guards intact. Optional
+  `GROQ_ENCOUNTER_MODEL` falls back to the existing configured strict-schema model.
+- [x] `npm run check` passes 1,857 tests (five opt-in skips), TypeScript and
+  production build; lint has zero errors/five existing warnings. All 43 database
+  suites plus upgrade checks pass in a new isolated local database. A forced
+  second-insertion failure rolls back the batch, numbering and briefing; receipt
+  retries do not duplicate Mobs and player permission/projection checks pass.
+- [ ] Apply `202612270052_encounter_generator.sql` after 051, then complete
+  `Docs/ENCOUNTER_GENERATOR_SETUP.md` hosted/browser acceptance. No hosted database
+  or real Groq request was used during implementation.
+
+## Map wall and floor readability (December 27, 2026)
+
+- [x] Replace the separate-card appearance with connected square terrain cells.
+  Draw walls as solid masonry, hall/room floors as continuous open space, streets
+  with a separate fill and unknown cells with diagonal hatching. Add thick edges
+  facing known walls/map limits and dashed edges facing unknown terrain. Existing
+  maps use `hall` for corridors and room interiors; do not invent a stored room
+  classification or rewrite terrain to distinguish them.
+- [x] Keep fog independent of terrain: GMs retain readable layouts and receive F
+  badges/dashed minimap corners for player-hidden tiles. Preserve the minimap
+  window as its own dashed frame, selection/focus/staging indicators, entities,
+  tags, shared pins, context menus and keyboard navigation. Remove distracting
+  per-tile window highlights. Share the terrain palette/legend across full map,
+  live minimap and legacy radar in Light and Dark mode.
+- [x] Compute outlines through one indexed lookup. Never infer player wall edges
+  from hidden cells, absent cells or published-landmark surroundings. Keep GM
+  staging previews separate from the live minimap and retain legacy explored
+  tiles/markers. Saved maps, movement, fog rules, database schemas, record caches
+  and unrelated encounter-generator work are unchanged.
+- [x] Visually inspect rendered sample maps in Light and Dark mode using isolated
+  headless-browser fixtures; verify connected rooms/halls, wall contrast, streets,
+  unknown space, fog badges and minimap consistency. No signed-in app data or
+  hosted database was accessed. No migration is needed for this map update.
+- [x] `npm run check` passes 1,866 tests (five opt-in skips), TypeScript and the
+  production build; lint has zero errors/five existing warnings. Nine new cases
+  cover terrain outlines, legacy maps, staging, player fog boundaries and rendered
+  full-map/minimap behavior. `git diff --check` passes. Interactive acceptance on
+  the user's saved maps remains to be confirmed.
+
+## Multi-cell terrain editing (053, December 27, 2026)
+
+- [x] Add a Prep-only Select cells tool with click/tap toggling, Shift-click and
+  mouse/pen-drag rectangles, Select all/Clear and keyboard equivalents. Show an
+  additive selection preview, count, high-contrast outlines/checkmarks and
+  accessible pressed states in both themes. Preserve touch scrolling, existing
+  single-cell tools, context menus and keyboard navigation.
+- [x] Add bulk assignment for all existing terrain types through one versioned
+  map operation. Preserve fog, public labels/notes, modern/legacy metadata, GM
+  notes, entities and pins. Explicit terrain overrides old marker classification.
+  Keep publication only when valid for the new landmark type; never auto-publish
+  new landmarks, grant saferoom access or issue rewards.
+- [x] Scope selection to the game/floor and capture its original map version.
+  Retain selection on failure/conflict; block Apply until the GM reviews a changed
+  version. Clear after success without affecting a different floor's selection.
+  Keep selection local, with no per-cell saves or game-wide refetches.
+- [x] In 053, validate all 1–1,024 unique points and permissions before one atomic
+  upsert. Write one Undo checkpoint and reuse existing Realtime, locking, history
+  limits and dispatcher operations. Installing the migration changes no saved
+  map data. Keep encounter-generator and wall/floor readability work intact.
+- [x] `npm run check` passes 1,880 tests (five opt-in skips), TypeScript and the
+  production build; lint has zero errors/five existing warnings. All 44 database
+  suites plus upgrade checks pass in an isolated local database. Batch assertions
+  cover bounds/duplicates/stale writes, player denial, metadata/fog preservation,
+  large selections and single-step Undo. Inspect rendered Light/Dark selection
+  fixtures; temporary visual test code is removed. Both staged and unstaged
+  `git diff --check` checks pass.
+- [ ] Apply `202612270053_bulk_map_terrain.sql` after 052 and complete the saved-map
+  acceptance checklist in `Docs/BULK_MAP_TERRAIN_SETUP.md`. No hosted database,
+  private browser session or AI provider was accessed during development.

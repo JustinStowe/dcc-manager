@@ -11,6 +11,7 @@ import {CombatActionPanel} from './combat-action-panel';
 import {CombatActionHistory} from './combat-action-history';
 import {DeferredDetails} from './deferred-details';
 import {GmLiveCombat} from './gm-live-combat';
+import {EncounterGenerator} from './encounter-generator';
 import { EncounterView } from '@/views/encounter-view';
 import { SYNDICATE_TAGS,type GmWorkspaceSnapshot,type WorkspaceCommand } from '@/domain/gm-workspace';
 import { getCreature } from '@/domain/creature-catalog';
@@ -31,6 +32,8 @@ function CombatDesk({campaignId,floor,entries,snapshot,authoring,pending,save,on
  async function encounter(_previous:CampaignFormState,form:FormData):Promise<CampaignFormState>{const value=(k:string)=>form.get(k)?String(form.get(k)):null;const command:WorkspaceCommand={operation:'encounter',action:value('operation') as Extract<WorkspaceCommand,{operation:'encounter'}>['action'],version:value('version')??e?.version??null,participantId:value('participantId'),participantIds:value('operation')==='add-crawler'?form.getAll('participantId').map(String):null,catalogId:value('catalogId'),health:value('healthSlots')===null?null:Number(value('healthSlots')),initiative:value('initiative')===null?null:Number(value('initiative')),mode:value('mode') as 'mob'|'pvp'|null,confirmed:value('confirmed')==='yes'};const ok=await save(command);return ok?{error:null,notice:'Encounter saved.'}:{error:'Encounter was not saved. Review the workspace notice and refresh before retrying.',notice:null};}
  function health(event:MouseEvent<HTMLButtonElement>){const target=entries.find(e=>e.id===event.currentTarget.dataset.id);if(target)onControl(target,'health');}
  return <section aria-label="Combat and Initiative workspace"><h2>Combat &amp; Initiative</h2><p>Official Mob phases and optional PvP initiative use the existing tracker. Health is tracked in Health Bar slots. Automatic mob damage uses a reviewed numeric combat profile; reference-only entries need GM review.</p>
+ <div hidden={!authoring}><EncounterGenerator campaignId={campaignId} floor={floor} partySize={entries.filter(r=>r.number!==undefined).length} encounter={e} pending={pending||!authoring} save={save}/></div>
+ {snapshot.encounterBriefing&&snapshot.encounterBriefing.encounterId===e?.id&&<details><summary>Private GM encounter briefing: {snapshot.encounterBriefing.draft.title}</summary><p>{snapshot.encounterBriefing.draft.setup}</p><p>{snapshot.encounterBriefing.draft.tactics}</p><p>GM inspiration only; the official catalog controls mechanics.</p></details>}
  <GmLiveCombat campaignId={campaignId} active={active} onPending={sessionPending}/>
  <ActionEconomyPanel campaignId={campaignId} active={active} onPending={economyPending}/>
  {e?.active&&<><div>{e.participants.filter(p=>p.kind==='crawler').map(p=>{const row=entries.find(r=>r.id===p.id);return <button type="button" key={p.id} data-id={p.id} onClick={health} disabled={!row||pending}>{p.name} · HP {row?.healthPercent??'?'}% · Mana {row?.mana??'?'} · existing Health controls</button>;})}</div>{e.participants.filter(p=>p.kind==='monster').map(p=><AdversarySetting floor={floor} key={p.id} entry={p} encounterId={e.id} setting={snapshot.combat.find(s=>s.participantId===p.id)} entries={entries} authoring={authoring} pending={pending} save={save}/>)}</>}

@@ -60,6 +60,7 @@ export const mapCommandSchema = z.discriminatedUnion('operation', [
   z.strictObject({ operation: z.literal('fog-brush'), ...common, ...position, radius:z.number().int().min(0).max(2), revealed:z.boolean() }),
   z.strictObject({ operation: z.literal('fog'), ...common, ...position, revealed: z.boolean() }),
   z.strictObject({ operation: z.literal('terrain'), ...common, ...position, type: z.enum(terrainTypes), label: z.string().trim().max(60), note: z.string().trim().max(240), alwaysVisible: z.boolean() }),
+  z.strictObject({ operation: z.literal('terrain-batch'), ...common, type: z.enum(terrainTypes), cells: z.array(z.strictObject(position)).min(1).max(1024).refine(cells => new Set(cells.map(p => `${p.x}:${p.y}`)).size === cells.length, 'A bulk selection cannot repeat a cell.') }),
   z.strictObject({ operation: z.literal('entity'), ...common, entity: mapEntitySchema.extend({ id: z.uuid().nullable(), name: z.string().trim().min(1).max(60), note: z.string().trim().max(500) }) }),
   z.strictObject({ operation: z.literal('entity-delete'), ...common, id: z.uuid() }),
   z.strictObject({ operation: z.literal('undo'), ...common }),
@@ -95,6 +96,14 @@ export function optimisticFloorMap(snapshot: RadarSnapshot, command: MapCommand 
   if (c.operation === 'move-party') { next.party = { x: c.x, y: c.y }; for (const p of areaAround(c, snapshot.revealRadius ?? 2, next.width ?? next.size, next.height ?? next.size)) reveal(p.x, p.y, true); }
   if (c.operation === 'radius') next.revealRadius = c.radius;
   if (c.operation === 'terrain') { const cell = next.cells.find(p => p.x === c.x && p.y === c.y); const patch = { type: c.type, label: c.label, note: c.note, alwaysVisible: c.alwaysVisible, marker: null }; if (cell) Object.assign(cell, patch); else next.cells.push({ x: c.x, y: c.y, revealed: false, ...patch }); }
+  if (c.operation === 'terrain-batch') {
+    const cells = new Map(next.cells.map(p => [`${p.x}:${p.y}`, p]));
+    for (const point of c.cells) {
+      const cell = cells.get(`${point.x}:${point.y}`);
+      if (cell) { cell.type = c.type; if (c.type !== 'saferoom' && c.type !== 'stairwell') cell.alwaysVisible = false; }
+      else { const added = { ...point, revealed: false, marker: null, type: c.type, alwaysVisible: false }; next.cells.push(added); cells.set(`${point.x}:${point.y}`, added); }
+    }
+  }
   if (c.operation === 'layout') {
     const custom = new Map(c.cells.map(p => [`${p.x}:${p.y}`, p]));
     next.width = c.width; next.height = c.height; next.size = c.width; next.name = c.name; next.party = c.party;

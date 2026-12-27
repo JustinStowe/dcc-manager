@@ -1,0 +1,51 @@
+begin;
+\ir progression_fixture.sql
+create function pg_temp.ms() returns jsonb language sql as $$select public.dcc_radar_snapshot(current_setting('dcc_test.pg_game')::uuid,3)$$;
+create function pg_temp.ma(op text,p jsonb default '{}') returns void language sql as $$select public.dcc_map_action(current_setting('dcc_test.pg_game')::uuid,jsonb_build_object('operation',op,'floor',3,'version',pg_temp.ms()->'version')||p)$$;
+set local role authenticated;select set_config('request.jwt.claim.sub','c1911111-1111-4111-8111-111111111111',true);
+select pg_temp.ma('configure','{"width":8,"height":8,"name":"Bulk terrain test"}');
+select pg_temp.ma('terrain','{"x":1,"y":1,"type":"saferoom","label":"Keep label","note":"Keep public note","alwaysVisible":true}');
+select pg_temp.ma('terrain','{"x":2,"y":1,"type":"hall","label":"Keep hidden","note":"Private until explored","alwaysVisible":false}');
+select pg_temp.ma('fog','{"x":1,"y":1,"revealed":true}');
+select public.dcc_map_pin_action(current_setting('dcc_test.pg_game')::uuid,'{"operation":"create","floor":3,"id":"f0530000-0000-4000-8000-000000000001","x":1,"y":1,"category":"note","title":"Keep pin","note":"Keep pin note"}');
+select pg_temp.ma('entity','{"entity":{"id":null,"kind":"mob","name":"Keep entity","x":2,"y":1,"hiddenFromPlayers":true,"note":"Keep GM entity"}}');
+reset role;
+-- Old markers retain all their original metadata; explicit terrain wins in the UI.
+update public.dcc_radar_cells set marker_kind='saferoom',label='Original legacy label',note='Original legacy note' where campaign_id=current_setting('dcc_test.pg_game')::uuid and floor=3 and x=1 and y=1;
+insert into public.dcc_gm_map_notes values('f0530000-0000-4000-8000-000000000002',current_setting('dcc_test.pg_game')::uuid,gen_random_uuid(),3,1,1,'note','Keep GM note');
+create temp table bulk_before as select dcc_private.map_capture(current_setting('dcc_test.pg_game')::uuid,3) as state;
+create temp table bulk_crawlers_before as select jsonb_agg(to_jsonb(c) order by id) as state from public.dcc_crawlers c;
+select set_config('dcc_test.bulk_undo',(select count(*)::text from dcc_private.radar_undo where campaign_id=current_setting('dcc_test.pg_game')::uuid),true);
+set local role authenticated;
+select set_config('dcc_test.bulk_payload','{"type":"wall","cells":[{"x":1,"y":1},{"x":2,"y":1},{"x":3,"y":1}]}',true);
+-- Validate every point before changing any cell.
+select pg_temp.pg_error($s$select pg_temp.ma('terrain-batch','{"type":"wall","cells":[]}')$s$,'22023');
+select pg_temp.pg_error($s$select pg_temp.ma('terrain-batch','{"type":"wall","cells":[{"x":1,"y":1},{"x":8,"y":0}]}')$s$,'22023');
+select pg_temp.pg_error($s$select pg_temp.ma('terrain-batch','{"type":"wall","cells":[{"x":1,"y":1},{"x":1,"y":1}]}')$s$,'22023');
+select pg_temp.pg_error($s$select pg_temp.ma('terrain-batch','{"type":"lava","cells":[{"x":1,"y":1}]}')$s$,'22023');
+select pg_temp.pg_error($s$select pg_temp.ma('terrain-batch','{"type":"wall","cells":[{"x":1,"y":1,"revealed":true}]}')$s$,'22023');
+select pg_temp.pg_error($s$select pg_temp.ma('terrain-batch','{"type":"wall","version":"00000000-0000-4000-8000-000000000001","cells":[{"x":1,"y":1}]}')$s$,'40001');
+select set_config('request.jwt.claim.sub','c1922222-2222-4222-8222-222222222222',true);
+select pg_temp.pg_error($s$select pg_temp.ma('terrain-batch',current_setting('dcc_test.bulk_payload')::jsonb)$s$,'42501');
+select set_config('request.jwt.claim.sub','c1911111-1111-4111-8111-111111111111',true);
+select pg_temp.ma('terrain-batch',current_setting('dcc_test.bulk_payload')::jsonb);
+select pg_temp.pg_assert((select count(*)=3 and bool_and(terrain_type='wall') from public.dcc_radar_cells where campaign_id=current_setting('dcc_test.pg_game')::uuid and floor=3 and y=1 and x between 1 and 3),'Batch did not set every selected cell.');
+select pg_temp.pg_assert((select revealed and not always_visible and terrain_label='Keep label' and public_note='Keep public note' and label='Original legacy label' and note='Original legacy note' from public.dcc_radar_cells where campaign_id=current_setting('dcc_test.pg_game')::uuid and floor=3 and x=1 and y=1),'Bulk edit changed fog/public metadata or retained invalid publication.');
+select pg_temp.pg_assert((select not revealed and not always_visible from public.dcc_radar_cells where campaign_id=current_setting('dcc_test.pg_game')::uuid and floor=3 and x=3 and y=1),'New terrain was revealed or published automatically.');
+reset role;
+select pg_temp.pg_assert((select count(*)=current_setting('dcc_test.bulk_undo')::integer+1 from dcc_private.radar_undo where campaign_id=current_setting('dcc_test.pg_game')::uuid),'Batch created multiple Undo checkpoints.');
+select pg_temp.pg_assert((select jsonb_agg(to_jsonb(c) order by id)=(select state from bulk_crawlers_before) from public.dcc_crawlers c),'Bulk terrain changed crawler state.');
+select pg_temp.pg_assert((select dcc_private.map_capture(current_setting('dcc_test.pg_game')::uuid,3)->'entities'=state->'entities' from bulk_before),'Bulk terrain changed entities.');
+select pg_temp.pg_assert((select count(*)=1 from public.dcc_radar_pins where campaign_id=current_setting('dcc_test.pg_game')::uuid),'Bulk edit changed shared pins.');
+select pg_temp.pg_assert((select note='Keep GM note' from public.dcc_gm_map_notes where id='f0530000-0000-4000-8000-000000000002'),'Bulk edit changed GM notes.');
+set local role authenticated;select set_config('request.jwt.claim.sub','c1922222-2222-4222-8222-222222222222',true);
+select pg_temp.pg_assert((select count(*)=1 from public.dcc_radar_cells where campaign_id=current_setting('dcc_test.pg_game')::uuid and floor=3),'Bulk assignment leaked hidden terrain.');
+select set_config('request.jwt.claim.sub','c1911111-1111-4111-8111-111111111111',true);
+select pg_temp.ma('undo');
+reset role;
+select pg_temp.pg_assert((select dcc_private.map_capture(current_setting('dcc_test.pg_game')::uuid,3)->'cells'=state->'cells' from bulk_before),'One Undo failed to restore all cells and metadata.');
+-- A large selection remains one transaction and keeps landmark publication opt-in.
+set local role authenticated;
+select pg_temp.ma('terrain-batch',jsonb_build_object('type','stairwell','cells',(select jsonb_agg(jsonb_build_object('x',x,'y',y)) from generate_series(0,7)x,generate_series(0,7)y)));
+select pg_temp.pg_assert((select count(*)=64 and count(*)filter(where always_visible)=1 from public.dcc_radar_cells where campaign_id=current_setting('dcc_test.pg_game')::uuid and floor=3),'Large batch count/publication policy is wrong.');
+rollback;

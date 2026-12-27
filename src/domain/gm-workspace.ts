@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { lootItemDraftSchema } from './safe-room';
 import { dispatchDraftSchema } from './gm-dispatch';
 import { restoreEncounter } from './encounters';
+import { encounterDraftSchema, encounterBriefingSchema } from './encounter-generation';
 
 export const ITEM_RARITIES=['common','uncommon','rare','epic','legendary','platinum','celestial'] as const;
 export const SYNDICATE_TAGS=['Mob','Boss','Hunter'] as const;
@@ -13,11 +14,12 @@ const reward=dispatchDraftSchema.options[1];
 export const combatSettingSchema=z.strictObject({encounterId:z.uuid(),participantId:z.uuid(),version:z.uuid(),classification:z.enum(SYNDICATE_TAGS),dr:text(120),loot:reward.nullable(),stagedId:z.uuid().nullable()});
 export const audienceSchema=z.strictObject({crawlerId:z.uuid(),version:z.uuid(),viewers:counter,followers:counter,favorites:counter,notes:text(2000)});
 export const mapNoteSchema=z.strictObject({id:z.uuid(),version:z.uuid(),floor:z.number().int().min(1).max(18),x:z.number().int().min(0).max(31),y:z.number().int().min(0).max(31),kind:z.enum(['trap','note']),note:text(1000).min(1)});
-export const workspaceSnapshotSchema=z.strictObject({encounter:z.unknown().transform(v=>v===null?null:restoreEncounter(v)),forge:z.array(forgeEntrySchema).max(200),audience:z.array(audienceSchema).max(100),combat:z.array(combatSettingSchema).max(50),notes:z.array(mapNoteSchema).max(200)});
+export const workspaceSnapshotSchema=z.strictObject({encounter:z.unknown().transform(v=>v===null?null:restoreEncounter(v)),forge:z.array(forgeEntrySchema).max(200),audience:z.array(audienceSchema).max(100),combat:z.array(combatSettingSchema).max(50),notes:z.array(mapNoteSchema).max(200),encounterBriefing:encounterBriefingSchema.nullable().optional()});
 export type GmWorkspaceSnapshot=z.infer<typeof workspaceSnapshotSchema>;
 export type ForgeEntry=z.infer<typeof forgeEntrySchema>;
 const version={version:z.uuid().nullable()};
 export const workspaceCommandSchema=z.discriminatedUnion('operation',[
+ z.strictObject({operation:z.literal('encounter-populate'),requestId:z.uuid(),encounterId:z.uuid(),version:z.uuid(),reviewed:z.literal(true),draft:encounterDraftSchema}),
  z.strictObject({operation:z.literal('forge-save'),id:z.uuid(),...version,entry:forgeDraftSchema}),
  z.strictObject({operation:z.literal('forge-delete'),id:z.uuid(),version:z.uuid()}),
  z.strictObject({operation:z.literal('forge-assign'),requestId:z.uuid(),id:z.uuid(),version:z.uuid(),crawlerId:z.uuid(),crawlerVersion:z.uuid(),reviewed:z.literal(true)}),

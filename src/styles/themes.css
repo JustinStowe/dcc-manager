@@ -1,5 +1,16 @@
 /* Shared roles keep CSS Modules, Tailwind views, and native dialogs in sync. */
 :root {
+  --map-floor: #f6ecd5;
+  --map-floor-ink: #3c3428;
+  --map-wall: #475569;
+  --map-wall-ink: #f8fafc;
+  --map-mortar: #607087;
+  --map-outline: #243247;
+  --map-grid: #7b879431;
+  --map-unknown: #d9e0e8;
+  --map-unknown-ink: #475569;
+  --map-fog-line: #94a3b855;
+  --map-street: #d6e1ce;
   color-scheme: light;
   --app-background: #fff;
   --surface: #fff;
@@ -48,6 +59,17 @@
 }
 
 :root[data-theme='terminal'] {
+  --map-floor: #46566a;
+  --map-floor-ink: #f8fafc;
+  --map-wall: #0a101a;
+  --map-wall-ink: #bdc9d8;
+  --map-mortar: #1a283a;
+  --map-outline: #b4c4d8;
+  --map-grid: #afc4df24;
+  --map-unknown: #202a38;
+  --map-unknown-ink: #b9c8da;
+  --map-fog-line: #768da239;
+  --map-street: #385855;
   color-scheme: dark;
   --app-background: radial-gradient(ellipse at top left, #10314566, transparent 55%), #080d16;
   --surface: #0e1726;

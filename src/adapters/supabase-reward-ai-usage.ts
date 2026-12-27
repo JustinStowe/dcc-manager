@@ -4,7 +4,7 @@ import { campaignDatabaseError } from './supabase-campaign-repository';
 import type { RewardAiUsagePort } from '@/services/reward-ai-commands';
 import { SystemAiError } from '@/lib/ai/systemAi';
 
-export async function createRewardAiUsagePort(entry: 'reward' | 'item' = 'reward'): Promise<RewardAiUsagePort> {
+export async function createRewardAiUsagePort(entry: 'reward' | 'item' | 'encounter' = 'reward'): Promise<RewardAiUsagePort> {
   const client = createClient(await cookies());
   return {
     async reserve(input) {

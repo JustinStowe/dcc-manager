@@ -9,6 +9,7 @@ export async function createDualMapPort() {
     async change(campaignId: string, input: MapCommand | PinCommand, layer: 'map' | 'pin') {
       const { error } = await client.rpc(layer === 'map' ? 'dcc_map_action' : 'dcc_map_pin_action', { p_campaign_id: campaignId, p_payload: input });
       if (error?.code === '40001') throw new Error('The map or pin changed in another session. Refresh and review before saving again.');
+      if (input.operation === 'terrain-batch' && error?.code === '22023') throw new Error('Bulk edit was not applied. Apply migration 053, then check the selection and map bounds.');
       if (error?.code === '22023' && error.message?.startsWith('Undo would strand')) throw new Error('Undo would leave shared pins outside the map. Keep the current dimensions or remove those outer pins before undoing this expansion.');
       if (error?.code === '22023' && error.message?.startsWith('Layouts cannot shrink')) throw new Error('This layout is smaller than the current map. Choose at least the current width and height.');
       if (error?.code === '22023' && error.message?.startsWith('Type the exact map name')) throw new Error('Type the exact map name to confirm deletion.');

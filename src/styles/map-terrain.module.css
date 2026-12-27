@@ -1,0 +1,47 @@
+/* Shared geometry palette: full map, minimap, legacy radar and legend. */
+.surface {
+  --tile-fill: var(--map-floor);
+  --tile-ink: var(--map-floor-ink);
+  --tile-pattern: none;
+}
+.surface.surface[data-terrain] {
+  position: relative;
+  box-sizing: border-box;
+  border: 1px solid var(--map-grid);
+  border-radius: 0;
+  background: var(--tile-pattern) var(--tile-fill);
+  color: var(--tile-ink);
+  opacity: 1;
+}
+.surface[data-terrain='wall'] {
+  --tile-fill: var(--map-wall);
+  --tile-ink: var(--map-wall-ink);
+  --tile-pattern: repeating-linear-gradient(0deg, transparent 0 10px, var(--map-mortar) 10px 11px), repeating-linear-gradient(90deg, transparent 0 15px, var(--map-mortar) 15px 16px);
+}
+.surface[data-terrain='unknown'] {
+  --tile-fill: var(--map-unknown);
+  --tile-ink: var(--map-unknown-ink);
+  --tile-pattern: repeating-linear-gradient(135deg, transparent 0 5px, var(--map-fog-line) 5px 6px);
+}
+.surface[data-terrain='street'] { --tile-fill: var(--map-street); }
+.surface.surface[data-terrain]:hover:not(:disabled) { background: var(--tile-pattern) var(--tile-fill); color: var(--tile-ink); filter: brightness(1.08); }
+.surface[data-terrain] > small { color: inherit; opacity: .8; }
+.surface.surface[data-terrain]:disabled,.surface.surface[data-terrain] > strong { opacity: 1; }
+.surface::after { content: ''; position: absolute; inset: -1px; border: 0 solid var(--map-outline); pointer-events: none; }
+.surface[data-frontier~='n']::after { border-top: 1px dashed var(--map-unknown-ink); }
+.surface[data-frontier~='e']::after { border-right: 1px dashed var(--map-unknown-ink); }
+.surface[data-frontier~='s']::after { border-bottom: 1px dashed var(--map-unknown-ink); }
+.surface[data-frontier~='w']::after { border-left: 1px dashed var(--map-unknown-ink); }
+.surface[data-solid~='n']::after { border-top: 3px solid var(--map-outline); }
+.surface[data-solid~='e']::after { border-right: 3px solid var(--map-outline); }
+.surface[data-solid~='s']::after { border-bottom: 3px solid var(--map-outline); }
+.surface[data-solid~='w']::after { border-left: 3px solid var(--map-outline); }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; margin: .5rem 0; font-size: .75rem; color: var(--text-muted); }
+.legend > span { display: inline-flex; gap: .3rem; align-items: center; }
+.swatch { display: inline-block; width: 1.1rem; height: 1.1rem; vertical-align: middle; }
+.fogBadge { position: absolute; right: 2px; bottom: 1px; font: 700 .55rem/1.2 ui-monospace, monospace; border: 1px dashed currentColor; border-radius: 2px; padding: 0 1px; background: var(--surface); color: var(--text); pointer-events: none; }
+@media (forced-colors: active) {
+  .surface[data-terrain='wall'] { --tile-fill: CanvasText; --tile-ink: Canvas; }
+  .surface[data-terrain='unknown'] { border-style: dashed; }
+  .surface::after { border-color: CanvasText; }
+}

@@ -24,6 +24,7 @@ export function isPlayerVisible(cell: Pick<RadarCell, 'revealed' | 'alwaysVisibl
 export function sectorTag(cell: Pick<RadarCell, 'type' | 'marker'> | undefined): SectorTag | null {
   if (!cell) return null;
   if (cell.type === 'saferoom' || cell.type === 'stairwell' || cell.type === 'boss') return cell.type;
+  if (cell.type) return null; // Explicit terrain takes priority over retained legacy marker metadata.
   if (cell.marker?.kind === 'saferoom' || cell.marker?.kind === 'stairwell') return cell.marker.kind;
   return null;
 }
